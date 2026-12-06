@@ -11,12 +11,17 @@ Start with `CLAUDE.md`, then `docs/BUILD_BRIEF.md`.
 - [x] Slice 2 screens: `AppSources/` (home screen, quick add, edit sheet)
 - [ ] Slice 3 onwards: see `docs/BUILD_BRIEF.md`
 
-## First-time setup on your Mac
+## How it is built and tested (no Mac needed)
 
-1. Clone this repo and open the folder.
-2. Run the Domain tests: `cd ExpenseCore && swift test`
-3. In Xcode 26: File > New > Project > iOS App. Name it `ExpenseApp`, interface SwiftUI, storage None, include tests. Save it inside this repo folder.
-4. In the project: File > Add Package Dependencies > Add Local, choose the `ExpenseCore` folder, and add the `ExpenseCore` library to the app target.
-5. Delete the `ContentView.swift` and app file Xcode generated, then drag the `AppSources/App` and `AppSources/Features` folders into the project (choose "Create groups" and tick the app target).
-6. Set the minimum iOS version to 26.0, then build and run on your iPhone.
-7. Commit the new `ExpenseApp/` folder.
+Every push and pull request runs GitHub Actions on a macOS 26 runner (`.github/workflows/ci.yml`):
+
+- **Domain tests:** `cd ExpenseCore && swift test`
+- **App build:** generates the Xcode project from `project.yml` with XcodeGen, then builds the app for the iOS Simulator.
+
+Getting the app onto an iPhone later needs an Apple Developer account and a cloud build to TestFlight.
+
+## Working on a Mac (optional)
+
+1. `brew install xcodegen`, then `xcodegen generate` in the repo folder.
+2. Open `ExpenseApp.xcodeproj` and run on a simulator or your iPhone.
+3. Domain tests: `cd ExpenseCore && swift test`
