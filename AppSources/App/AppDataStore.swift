@@ -7,7 +7,9 @@ import ExpenseCore
 enum AppDataStore {
     static let container: ModelContainer = {
         do {
-            let container = try ModelContainer(for: Schema(ExpenseSchema.models))
+            let container = DemoData.isEnabled
+                ? try ExpenseSchema.inMemoryContainer()
+                : try ModelContainer(for: Schema(ExpenseSchema.models))
             try CategorySeeder.seedIfNeeded(in: container.mainContext)
             return container
         } catch {
