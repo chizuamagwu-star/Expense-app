@@ -9,7 +9,8 @@ Start with `CLAUDE.md`, then `docs/BUILD_BRIEF.md`.
 - [x] Slice 1: Money, Month and the SwiftData models, with tests (`ExpenseCore/`)
 - [x] Slice 2 logic: quick-add parser, add/edit/delete, month total, grouping by day (tests in `ExpenseCore/`)
 - [x] Slice 2 screens: `AppSources/` (home screen, quick add, edit sheet)
-- [ ] Slice 3 onwards: see `docs/BUILD_BRIEF.md`
+- [x] Slice 3: `LogExpenseIntent` for the Wallet Transaction automation, App Shortcut, setup guide (needs an iPhone check)
+- [ ] Slice 4 onwards: see `docs/BUILD_BRIEF.md`
 
 ## How it is built and tested (no Mac needed)
 

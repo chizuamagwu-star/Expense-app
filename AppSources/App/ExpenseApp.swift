@@ -4,21 +4,23 @@ import ExpenseCore
 
 @main
 struct ExpenseApp: App {
-    let container: ModelContainer
-
-    init() {
-        do {
-            container = try ModelContainer(for: Schema(ExpenseSchema.models))
-            try CategorySeeder.seedIfNeeded(in: container.mainContext)
-        } catch {
-            fatalError("Could not open the data store: \(error)")
-        }
-    }
-
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
         }
-        .modelContainer(container)
+        .modelContainer(AppDataStore.container)
+    }
+}
+
+struct RootView: View {
+    var body: some View {
+        TabView {
+            Tab("Spending", systemImage: "sterlingsign.circle") {
+                HomeView()
+            }
+            Tab("Apple Pay", systemImage: "wave.3.right.circle") {
+                ShortcutSetupView()
+            }
+        }
     }
 }
