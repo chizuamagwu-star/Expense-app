@@ -18,6 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="shared" options={{ presentation: 'modal', title: 'What’s shared' }} />
         <Stack.Screen name="all-spending" options={{ title: 'All spending' }} />
         <Stack.Screen name="expense/[id]" options={{ title: 'Purchase' }} />
+        <Stack.Screen name="bills" options={{ title: 'Regular bills' }} />
       </Stack>
     </>
   );

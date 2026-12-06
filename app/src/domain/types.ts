@@ -102,9 +102,31 @@ export type AppState = {
   groceries: GroceryItem[];
   /** Items the user took off a month's automatic list, by month ("2026-12"), so they don't come back. */
   groceryRemoved: Record<string, string[]>;
+  /** Days ("2026-12-06") the user answered "Did you forget anything?" for. */
+  checkIns: Record<string, true>;
+  /** What the user last added for each check-in button, to suggest next time. */
+  checkInUsual: Record<string, { merchant: string; pence: number }>;
+  /** Regular bills that add themselves on their day each month. */
+  bills: Bill[];
 };
 
-export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {} });
+export type Bill = {
+  id: string;
+  name: string;
+  amountPence: number;
+  /** Day of the month it's paid, 1-31 (the last day in shorter months). */
+  dayOfMonth: number;
+  category: Category;
+  /** First day ("2026-12-06") it may be added; set to its next due day when created, so nothing doubles. */
+  startsOn: string;
+  /** Months ("2026-12") it has already been added for. */
+  addedFor: string[];
+};
+
+export const emptyState = (): AppState => ({
+  version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
+  checkIns: {}, checkInUsual: {}, bills: [],
+});
 
 let counter = 0;
 export function newId(): string {

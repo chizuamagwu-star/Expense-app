@@ -57,3 +57,17 @@ export function dayKey(date: Date): string {
   const { year, month, day } = ukDateParts(date);
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
+
+const hourFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' });
+
+/** Hour of the day (0-23) in London. */
+export function ukHour(date: Date): number {
+  return Number(hourFormatter.formatToParts(date).find((p) => p.type === 'hour')?.value ?? 0);
+}
+
+/** The London day before a "2026-12-06" day key. */
+export function previousDayKey(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}

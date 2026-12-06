@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
 import { expensesIn, limitStatus, limitTone, limitWarning, overallBudget, percentLeft, spentIn } from '@/domain/limit';
 import { categoriesIn, dailyTotals, expensesOn } from '@/domain/days';
+import { CheckInCard } from '@/components/CheckInCard';
 import { ExpenseRow, SpendingCalendar, todayKey } from '@/components/Spending';
 import { format, money } from '@/domain/money';
 import { compareMonths, dayTitle, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
@@ -87,6 +88,8 @@ export default function SpendingScreen() {
         )}
       </Card>
 
+      {isCurrent ? <CheckInCard /> : null}
+
       <Button title="+  Add spending" onPress={() => router.push('/add')} />
 
       {groups.length === 0 ? (
@@ -144,6 +147,17 @@ export default function SpendingScreen() {
           </View>
         ) : <Muted>Tap a day to see what you bought.</Muted>}
       </Card>
+
+      <Pressable accessibilityRole="link" onPress={() => router.push('/bills')}>
+        <Card style={st.billsRow}>
+          <Text style={{ fontSize: 20 }}>🧾</Text>
+          <View style={{ flex: 1 }}>
+            <Title>Regular bills</Title>
+            <Muted>{state.bills.length ? `${state.bills.length} set up · added for you each month` : 'Rent, phone, gym: set them once and they add themselves'}</Muted>
+          </View>
+          <Text style={st.chev}>›</Text>
+        </Card>
+      </Pressable>
 
       {tips.data.length ? (
         <Card style={{ gap: 8 }}>
@@ -228,4 +242,6 @@ const st = StyleSheet.create({
   filter: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
   filterOn: { backgroundColor: colours.accent, borderColor: colours.accent },
   filterText: { fontSize: 13, color: colours.text },
+  billsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chev: { fontSize: 22, color: colours.muted },
 });
