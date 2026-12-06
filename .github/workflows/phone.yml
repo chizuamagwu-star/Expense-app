@@ -1,6 +1,6 @@
-name: Phone preview (Expo Go)
+name: Phone and web (Expo)
 
-# Publishes the app as an EAS Update that opens in Expo Go on the owner's phone.
+# Publishes the app as an EAS Update for Expo Go, and as a website (EAS Hosting) friends can open on any phone.
 # Needs the EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens).
 on:
   push:
@@ -47,6 +47,12 @@ jobs:
           PROJECT=$(node -e "const u=require('./update.json');console.log(u[0].projectId||'')")
           echo "Open on your phone: exp://u.expo.dev/update/$GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Expo page: https://expo.dev/projects/$PROJECT/updates/$GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish website for friends (EAS Hosting)
+        if: env.EXPO_TOKEN != ''
+        run: |
+          npx expo export --platform web
+          eas deploy --prod --non-interactive --json > deploy.json
+          node -e "const d=require('./deploy.json');const u=d.production?.url||d.url||JSON.stringify(d);console.log('Website for friends: '+u)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: No token yet
         if: env.EXPO_TOKEN == ''
         working-directory: .
