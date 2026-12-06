@@ -18,6 +18,9 @@ struct RootView: View {
             Tab("Spending", systemImage: "sterlingsign.circle") {
                 HomeView()
             }
+            Tab("Groceries", systemImage: "cart") {
+                GroceriesView()
+            }
             Tab("Apple Pay", systemImage: "wave.3.right.circle") {
                 ShortcutSetupView()
             }

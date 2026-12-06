@@ -232,6 +232,8 @@ public final class GroceryItem {
     /// Month key such as "2026-12". Nil for a staple that isn't on a list yet.
     public var listMonthKey: String?
     public var addedAt: Date = Date()
+    /// Position on the list; lower comes first.
+    public var sortOrder: Int = 0
 
     public var source: GroceryItemSource { GroceryItemSource(rawValue: sourceRaw) ?? .manual }
 
