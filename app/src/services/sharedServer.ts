@@ -1,13 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { monthOf, previousMonth } from '@/domain/month';
 import { PhotoKind, PhotoReading, readingFromServer } from '@/domain/photoReading';
-import { sharedMonth, submissionKeyFor } from '@/domain/sharing';
+import { sharedMonth, sharedPrices, submissionKeyFor } from '@/domain/sharing';
 import { getState, update } from '@/state/store';
 import { server, serverConfigured } from './config';
 
 const headers = () => ({ apikey: server.key, Authorization: `Bearer ${server.key}`, 'Content-Type': 'application/json' });
 
-async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
+export async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
   const res = await fetch(`${server.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: headers(), body: JSON.stringify(args) });
   if (!res.ok) throw new Error(`server ${res.status}`);
   const text = await res.text();
@@ -45,6 +45,21 @@ export async function syncSharedTotals(now = new Date()): Promise<void> {
     update((s) => { const r = submissionKeyFor(s, month, () => Crypto.randomUUID()); key = r.key; return r.state; });
     try {
       await rpc('submit_month', { p_key: key, p_month: payload.month, p_city: payload.city, p_student_type: payload.studentType, p_totals: payload.totals });
+    } catch {
+      return;
+    }
+  }
+}
+
+/** Sends item prices from the last two weeks' receipts, if sharing is on. Same quiet behaviour as the totals. */
+export async function syncSharedPrices(now = new Date()): Promise<void> {
+  if (!serverConfigured()) return;
+  for (const week of sharedPrices(getState(), now)) {
+    const month = monthOf(new Date(`${week.week}T12:00:00`));
+    let key = '';
+    update((s) => { const r = submissionKeyFor(s, month, () => Crypto.randomUUID()); key = r.key; return r.state; });
+    try {
+      await rpc('submit_prices', { p_key: key, p_week: week.week, p_area: week.area, p_items: week.items });
     } catch {
       return;
     }

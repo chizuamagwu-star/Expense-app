@@ -1,6 +1,7 @@
+import { SharingSwitch } from '@/components/SharingSwitch';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { UK_CITIES } from '@/domain/sharing';
 import { StudentType } from '@/domain/types';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
@@ -50,16 +51,8 @@ export default function Onboarding() {
         ))}
       </View>
 
-      <Label>Help the next student</Label>
-      <Card>
-        <View style={st.switchRow}>
-          <View style={{ flex: 1 }}><Title>Share my monthly totals</Title></View>
-          <Switch value={share} onValueChange={setShare} trackColor={{ true: colours.accent }} accessibilityLabel="Share my monthly totals" />
-        </View>
-        <Muted>
-          Each month we add your spending totals by category, rounded to £5, to everyone else’s in your city. That’s how new students see what a typical month costs. We never share your name, shops, items, dates or exact amounts. You can turn this off any time on the Limit tab.
-        </Muted>
-      </Card>
+      <Label>Prices and averages</Label>
+      <SharingSwitch value={share} onChange={setShare} city={city} />
 
       <Button title="Get started" onPress={start} disabled={!who} />
       {!who ? <Muted>Pick the option that fits you best to continue.</Muted> : null}
@@ -75,5 +68,4 @@ const st = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
   chipOn: { backgroundColor: colours.accent, borderColor: colours.accent },
   chipText: { color: colours.text, fontSize: 14 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

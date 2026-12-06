@@ -46,3 +46,38 @@ export function submissionKeyFor(state: AppState, month: Month, makeKey: () => s
 function previousMonthKey(m: Month): string {
   return monthKey(m.month === 1 ? { year: m.year - 1, month: 12 } : { year: m.year, month: m.month - 1 });
 }
+
+/** Monday of the week, as YYYY-MM-DD (UK date). Only the week is shared, never the day. */
+export function weekStart(d: Date): string {
+  const day = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const back = (day.getUTCDay() + 6) % 7;
+  day.setUTCDate(day.getUTCDate() - back);
+  return day.toISOString().slice(0, 10);
+}
+
+/**
+ * Item prices that would leave the phone for one week: product, price for one, shop chain and city.
+ * Only from receipts and item photos at shops we recognise, never work expenses, and nothing at all
+ * when sharing is off.
+ */
+export type SharedPriceWeek = { week: string; area: string; items: { item_key: string; item_name: string; price_pence: number; chain: string }[] };
+
+export function sharedPrices(state: AppState, now: Date, days = 14): SharedPriceWeek[] {
+  if (!state.profile.shareTotals || !state.profile.onboardedAt) return [];
+  const since = now.getTime() - days * 86_400_000;
+  const weeks = new Map<string, Map<string, SharedPriceWeek['items'][number]>>();
+  for (const e of state.expenses) {
+    if (e.isWork || !e.merchant || Date.parse(e.occurredAt) < since) continue;
+    if (e.source !== 'receipt' && e.source !== 'item-photo') continue;
+    const week = weekStart(new Date(e.occurredAt));
+    const items = weeks.get(week) ?? new Map();
+    for (const i of e.items) {
+      if (!i.productKey || i.pricePence <= 0) continue;
+      const unit = Math.round(i.pricePence / Math.max(i.quantity, 1));
+      if (unit < 1 || unit > 50_000) continue;
+      items.set(`${i.productKey}|${e.merchant}`, { item_key: i.productKey, item_name: i.name.slice(0, 80), price_pence: unit, chain: e.merchant.slice(0, 40) });
+    }
+    if (items.size) weeks.set(week, items);
+  }
+  return [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([week, items]) => ({ week, area: state.profile.city, items: [...items.values()] }));
+}

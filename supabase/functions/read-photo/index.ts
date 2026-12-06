@@ -32,9 +32,10 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "price_pence", "quantity"],
+        required: ["name", "price_pence", "quantity", "product"],
         properties: {
           name: { type: "string", description: "Product as printed, tidied into normal capitalisation" },
+          product: { type: ["string", "null"], description: "The same product written in a standard way, brand + product + size, so it matches the same thing bought at another shop, e.g. 'Volvic still water 1.5L' or 'Hovis white bread 800g'. null for discounts, bags and anything that isn't a product." },
           price_pence: { type: "integer", description: "Line total in pence; negative for discounts and savings" },
           quantity: { type: "integer" },
         },

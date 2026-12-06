@@ -1,7 +1,7 @@
 import { MerchantDictionary, ukMerchants } from './merchants';
 import { parseFlexibleAmount } from './quickAdd';
 
-export type ParsedLine = { name: string; pricePence: number; quantity: number };
+export type ParsedLine = { name: string; pricePence: number; quantity: number; /** Standard name with brand and size, from the photo reader. */ product?: string };
 export type ParsedReceipt = {
   merchant: string | null;
   merchantRaw: string | null;

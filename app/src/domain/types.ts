@@ -14,6 +14,8 @@ export type LineItem = {
   id: string;
   name: string;
   normalisedName: string;
+  /** Brand, product and size in a standard form, for comparing prices between shops. */
+  productKey?: string;
   /** Total for the line (quantity × unit price). Discounts are negative lines. */
   pricePence: number;
   quantity: number;

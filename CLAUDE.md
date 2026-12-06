@@ -64,7 +64,7 @@ docs/           BUILD_BRIEF.md, decisions log
 - **Money:** always integer pence (`Int`) plus a currency code (default GBP). Never `Double` for money. Format with `Locale(identifier: "en_GB")`.
 - **Raw captures are immutable.** Each source writes a `RawCapture`, and the user only ever edits `Expense`. `CaptureLink` connects them. This is how we de-duplicate.
 - **Privacy:** financial data stays on the device and in the user's iCloud. The only things that ever leave the phone are opted-in price reports (item, size, price, shop chain, postcode district, week) and monthly category totals (city, rounded), with no user id, card, exact time or exact location. Never log merchant names, amounts or account details to the console or analytics.
-- **Shared prices:** off by default and opt-in. Never show a price reported by fewer than 3 users in the last 30 days.
+- **Shared prices (changed 2026-12-06):** share with monthly totals under ONE switch, "Compare and save with other students", ON by default with a one-tap off and a "See exactly what's shared" screen. Only product, price for one, shop chain, city and week leave the phone. Never show a price reported by fewer than 3 users in the last 30 days.
 - **City averages:** opt-in monthly category totals, rounded to £5, no user id. Show medians only when 20+ users in that city reported that month.
 - **Siri:** App Shortcut phrases can't carry free text, so intents ask a follow-up question for the item name. Every intent works with the app closed.
 - **Work-ready:** `Expense` has `isWork: Bool` from day one, even though the MVP UI barely uses it.

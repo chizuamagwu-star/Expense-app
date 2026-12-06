@@ -1,3 +1,4 @@
+import { productKey } from './prices';
 import { guessItemCategory } from './itemCategories';
 import { cleanMerchantName, MerchantDictionary, ukMerchants } from './merchants';
 import { normaliseItemName } from './grocery';
@@ -23,8 +24,9 @@ function shopAndCategory(where: string | undefined, rules: MerchantRule[], dicti
   return { raw, merchant, category: rule?.category ?? match?.category ?? null, isWork: rule?.isWork ?? false };
 }
 
-function line(name: string, pricePence: number, quantity = 1): LineItem {
-  return { id: newId(), name, normalisedName: normaliseItemName(name), pricePence, quantity, category: guessItemCategory(name) };
+function line(name: string, pricePence: number, quantity = 1, product?: string): LineItem {
+  const key = productKey(product ?? name);
+  return { id: newId(), name, normalisedName: normaliseItemName(name), ...(key ? { productKey: key } : {}), pricePence, quantity, category: guessItemCategory(name) };
 }
 
 /** "Oat milk, £1.40, Lidl" typed in later, or an item photo with the price filled in. */
@@ -46,7 +48,7 @@ export function manualExpense(input: ManualInput, rules: MerchantRule[] = [], di
 /** A scanned receipt, after the user has checked it. */
 export function receiptExpense(receipt: ParsedReceipt, occurredAt: Date, rules: MerchantRule[] = [], dictionary = ukMerchants): Expense {
   const shop = shopAndCategory(receipt.merchant ?? receipt.merchantRaw ?? undefined, rules, dictionary);
-  const items = receipt.items.map((i) => line(i.name, i.pricePence, i.quantity));
+  const items = receipt.items.map((i) => line(i.name, i.pricePence, i.quantity, i.product));
   const total = receipt.totalPence ?? items.reduce((t, i) => t + i.pricePence, 0);
   return {
     id: newId(), amountPence: total, currency: 'GBP', occurredAt: occurredAt.toISOString(),

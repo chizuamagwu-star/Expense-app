@@ -31,8 +31,10 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
       name: text(i?.name),
       pricePence: isInt(i?.price_pence) && Math.abs(i.price_pence) <= MAX_PENCE ? i.price_pence : null,
       quantity: isInt(i?.quantity) && i.quantity >= 1 && i.quantity <= 99 ? i.quantity : 1,
+      product: text(i?.product) ?? undefined,
     }))
-    .filter((i): i is { name: string; pricePence: number; quantity: number } => i.name !== null && i.pricePence !== null && i.pricePence !== 0);
+    .filter((i): i is { name: string; pricePence: number; quantity: number; product: string | undefined } => i.name !== null && i.pricePence !== null && i.pricePence !== 0)
+    .map(({ product, ...rest }) => (product ? { ...rest, product } : rest));
 
   if (!reading.readable) return { kind, readable: false, receipt: null, amountPence: null, itemName: null };
 

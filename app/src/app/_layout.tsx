@@ -2,11 +2,11 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { colours } from '@/components/theme';
-import { syncSharedTotals } from '@/services/sharedServer';
+import { syncSharedPrices, syncSharedTotals } from '@/services/sharedServer';
 
 export default function RootLayout() {
-  // Share this month's rounded totals (if sharing is on) each time the app opens.
-  useEffect(() => { void syncSharedTotals(); }, []);
+  // Share rounded monthly totals and recent item prices (if sharing is on) each time the app opens.
+  useEffect(() => { void syncSharedTotals().then(() => syncSharedPrices()); }, []);
   return (
     <>
       <StatusBar style="dark" />
@@ -15,6 +15,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="add" options={{ presentation: 'modal', title: 'Add spending' }} />
         <Stack.Screen name="category/[name]" options={{ title: '' }} />
+        <Stack.Screen name="shared" options={{ presentation: 'modal', title: 'What’s shared' }} />
       </Stack>
     </>
   );

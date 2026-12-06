@@ -12,7 +12,7 @@ import { Source } from '@/domain/types';
 import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { PhotoKind } from '@/domain/photoReading';
-import { readPhoto } from '@/services/sharedServer';
+import { readPhoto, syncSharedPrices } from '@/services/sharedServer';
 import { getState, update } from '@/state/store';
 
 type Mode = 'choose' | PhotoKind | 'typed';
@@ -102,6 +102,7 @@ export default function AddScreen() {
       ? receiptExpense({ ...parsed, totalPence: pence, merchant: shopName, merchantRaw: where.trim() || parsed.merchantRaw }, when())
       : manualExpense({ what: what.trim() || (mode === 'till-screen' ? 'Card payment' : mode === 'receipt' ? 'Shopping' : ''), pricePence: pence, where, occurredAt: when(), source });
     update((s) => ({ ...s, expenses: [...s.expenses, expense] }));
+    if (expense.items.some((i) => i.productKey)) void syncSharedPrices();
     router.back();
   }
 
