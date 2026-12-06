@@ -7,6 +7,9 @@ import { format, money, parseAmountToken } from '@/domain/money';
 import { suggestFromHistory } from '@/domain/prices';
 import { parseQuickAdd, QuickAddError } from '@/domain/quickAdd';
 import { checkReceipt, editLine, ParsedReceipt } from '@/domain/receipt';
+import { dailyTotals, expensesOn, mergeReceiptParts } from '@/domain/days';
+import { dayKey, monthOf } from '@/domain/month';
+import { ExpenseRow } from '@/components/Spending';
 import { ukMerchants } from '@/domain/merchants';
 import { Source } from '@/domain/types';
 import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
@@ -36,6 +39,8 @@ export default function AddScreen() {
   const [mode, setMode] = useState<Mode>('choose');
   const [photo, setPhoto] = useState<{ uri: string; ratio: number } | null>(null);
   const [fullPhoto, setFullPhoto] = useState(false);
+  const [photoCount, setPhotoCount] = useState(0);
+  const [showDay, setShowDay] = useState(false);
   const [readOk, setReadOk] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
@@ -52,7 +57,8 @@ export default function AddScreen() {
   const shopName = where.trim() ? ukMerchants.match(where)?.name ?? where.trim() : null;
   const hint = useMemo(() => (what.trim().length > 1 ? suggestFromHistory(getState().expenses, what, shopName) : null), [what, shopName]);
 
-  async function pick(kind: PhotoKind, from: 'camera' | 'library') {
+  /** append: a second photo of the same long receipt, joined onto the first. */
+  async function pick(kind: PhotoKind, from: 'camera' | 'library', append = false) {
     setError(null);
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, cameraType: ImagePicker.CameraType.back };
     let result: ImagePicker.ImagePickerResult;
@@ -63,8 +69,13 @@ export default function AddScreen() {
     result = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (result.canceled || !result.assets?.length) return; // the choice buttons stay on screen
     const asset = result.assets[0];
-    setPhoto({ uri: asset.uri, ratio: asset.width && asset.height ? asset.width / asset.height : 3 / 4 });
-    setReadNote(null); setReadOk(false); setParsed(null); setEditing(null);
+    const first = append ? parsed : null;
+    if (append) setPhotoCount((n) => n + 1);
+    else {
+      setPhoto({ uri: asset.uri, ratio: asset.width && asset.height ? asset.width / asset.height : 3 / 4 });
+      setPhotoCount(1); setParsed(null);
+    }
+    setReadNote(null); setReadOk(false); setEditing(null);
     if (!asset.base64) return;
     setReading(true);
     try {
@@ -78,13 +89,15 @@ export default function AddScreen() {
       const { reading } = r;
       if (!reading.readable) { setReadNote('That photo was hard to read. Try again in better light, or type the details.'); return; }
       if (reading.itemName) setWhat(reading.itemName);
-      if (reading.amountPence !== null) setPrice((reading.amountPence / 100).toFixed(2));
-      if (reading.receipt) {
-        if (kind === 'receipt') setParsed(reading.receipt);
-        const shop = reading.receipt.merchant ?? reading.receipt.merchantRaw;
+      const receipt = first && reading.receipt ? mergeReceiptParts(first, reading.receipt) : reading.receipt;
+      const amount = receipt?.totalPence ?? reading.amountPence;
+      if (amount !== null) setPrice((amount / 100).toFixed(2));
+      if (receipt) {
+        if (kind === 'receipt') setParsed(receipt);
+        const shop = receipt.merchant ?? receipt.merchantRaw;
         if (shop) setWhere(shop);
-        if (reading.receipt.date) {
-          const days = Math.round((Date.now() - Date.parse(reading.receipt.date)) / 86_400_000);
+        if (receipt.date) {
+          const days = Math.round((Date.now() - Date.parse(receipt.date)) / 86_400_000);
           if (days >= 0 && days < DAY_CHOICES.length) setDaysAgo(days);
         }
       }
@@ -94,6 +107,9 @@ export default function AddScreen() {
   }
 
   function when(): Date { const d = new Date(); d.setDate(d.getDate() - daysAgo); return d; }
+  const sameDayKey = dayKey(when());
+  const sameDay = expensesOn(getState().expenses, sameDayKey);
+  const sameDayTotal = dailyTotals(getState().expenses, monthOf(when())).get(Number(sameDayKey.slice(8))) ?? 0;
 
   function save() {
     if (pence === null || pence <= 0) { setError('Add the amount, for example 4.50'); return; }
@@ -172,7 +188,7 @@ export default function AddScreen() {
       {photo ? (
         <Pressable onPress={() => setFullPhoto(true)} accessibilityLabel="See the whole photo">
           <Image source={{ uri: photo.uri }} style={[st.photo, { aspectRatio: photo.ratio }]} resizeMode="contain" />
-          <Text style={st.photoHint}>Tap to see it full size</Text>
+          <Text style={st.photoHint}>{photoCount > 1 ? `${photoCount} photos of this receipt · ` : ''}Tap to see it full size</Text>
         </Pressable>
       ) : null}
       {photo ? (
@@ -219,6 +235,13 @@ export default function AddScreen() {
                 : `The items add up to ${format(money(check.itemsPence))}, ${format(money(Math.abs(check.differencePence)))} ${check.differencePence > 0 ? 'less' : 'more'} than the total. Check for a missing or misread line.`}
             </Text>
           ) : null}
+          {mode === 'receipt' && parsed ? (
+            <View style={st.moreRow}>
+              <Muted>Receipt too long for one photo?</Muted>
+              <Pressable onPress={() => pick('receipt', 'camera', true)}><Text style={st.moreLink}>Snap the rest</Text></Pressable>
+              <Pressable onPress={() => pick('receipt', 'library', true)}><Text style={st.moreLink}>Choose</Text></Pressable>
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -242,6 +265,14 @@ export default function AddScreen() {
           </Pressable>
         ))}
       </View>
+      {sameDay.length ? (
+        <Pressable onPress={() => setShowDay(!showDay)}>
+          <Text style={st.already}>
+            Already spent that day: {format(money(sameDayTotal))} ({sameDay.length} {sameDay.length === 1 ? 'purchase' : 'purchases'}) {showDay ? '▴' : '▾'}
+          </Text>
+        </Pressable>
+      ) : null}
+      {showDay && sameDay.length ? <Card style={{ gap: 0, paddingVertical: 2 }}>{sameDay.map((e, i) => <ExpenseRow key={e.id} e={e} first={i === 0} />)}</Card> : null}
       {error ? <Text style={st.error}>{error}</Text> : null}
       <Button title={readOk ? 'Looks right, save' : 'Save'} onPress={save} disabled={reading} />
       <Button title="Back" kind="plain" onPress={backToChoices} />
@@ -289,4 +320,7 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: colours.accent, borderColor: colours.accent },
   chipText: { color: colours.text, fontSize: 14 },
   error: { color: colours.danger, fontSize: 14 },
+  already: { color: colours.accent, fontSize: 15, fontWeight: '600' },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 6 },
+  moreLink: { color: colours.accent, fontWeight: '600', fontSize: 15 },
 });

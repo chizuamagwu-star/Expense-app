@@ -16,6 +16,8 @@ export type LineItem = {
   normalisedName: string;
   /** Brand, product and size in a standard form, for comparing prices between shops. */
   productKey?: string;
+  /** The standard name itself, e.g. "Volvic still water 1.5L", for showing on lists. */
+  product?: string;
   /** Total for the line (quantity × unit price). Discounts are negative lines. */
   pricePence: number;
   quantity: number;
@@ -94,9 +96,11 @@ export type AppState = {
   rules: MerchantRule[];
   budgets: Budget[];
   groceries: GroceryItem[];
+  /** Items the user took off a month's automatic list, by month ("2026-12"), so they don't come back. */
+  groceryRemoved: Record<string, string[]>;
 };
 
-export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [] });
+export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {} });
 
 let counter = 0;
 export function newId(): string {

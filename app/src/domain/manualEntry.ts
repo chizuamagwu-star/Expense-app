@@ -26,7 +26,7 @@ function shopAndCategory(where: string | undefined, rules: MerchantRule[], dicti
 
 function line(name: string, pricePence: number, quantity = 1, product?: string): LineItem {
   const key = productKey(product ?? name);
-  return { id: newId(), name, normalisedName: normaliseItemName(name), ...(key ? { productKey: key } : {}), pricePence, quantity, category: guessItemCategory(name) };
+  return { id: newId(), name, normalisedName: normaliseItemName(name), ...(key ? { productKey: key } : {}), ...(product ? { product } : {}), pricePence, quantity, category: guessItemCategory(name) };
 }
 
 /** "Oat milk, £1.40, Lidl" typed in later, or an item photo with the price filled in. */

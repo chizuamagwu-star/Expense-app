@@ -1,7 +1,7 @@
 import { SharingSwitch } from '@/components/SharingSwitch';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { limitStatus, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
+import { limitStatus, limitTone, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { monthOf, monthTitle } from '@/domain/month';
 import { Bar, Button, Card, Field, Muted, Screen, Title } from '@/components/ui';
@@ -32,7 +32,7 @@ export default function LimitScreen() {
         {status ? (
           <>
             <Text style={{ fontSize: 28, fontWeight: '700', color: colours.text }}>{format(status.limit)} limit</Text>
-            <Bar fraction={status.fraction} colour={status.fraction >= 1 ? colours.danger : status.fraction >= 0.8 ? colours.warn : colours.accent} />
+            <Bar fraction={status.fraction} colour={limitTone(status.fraction) === 'red' ? colours.danger : limitTone(status.fraction) === 'amber' ? colours.amber : colours.accent} />
             <Title>{format(status.spent)} spent · {status.isOver ? `${format(money(-status.left.pence))} over` : `${format(status.left)} left`}</Title>
             <Muted>{status.daysLeft} {status.daysLeft === 1 ? 'day' : 'days'} to go. About {format(status.safePerDay)} a day keeps you on track.</Muted>
             {status.onCourseToGoOver && !status.isOver ? <Text style={{ color: colours.warn }}>At this pace you’ll spend about {format(status.projected)} this month.</Text> : null}
@@ -42,7 +42,7 @@ export default function LimitScreen() {
       <Field label={budget ? 'Change your monthly limit' : 'Set a monthly limit'} placeholder="e.g. 1200" keyboardType="decimal-pad" value={text} onChangeText={setText} onSubmitEditing={save} />
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       <Button title="Save limit" onPress={save} />
-      <Muted>You’ll see a pop-up in the app at 80% and when you reach it, and a line under your spending. Nothing is sent to your phone. Work expenses don’t count, and refunds come off.</Muted>
+      <Muted>Your spending turns amber at 60% and red at 85%. You’ll see a pop-up at 85% and when you reach it, and a line under your spending. Nothing is sent to your phone. Work expenses don’t count, and refunds come off.</Muted>
       <SharingSwitch value={state.profile.shareTotals} city={state.profile.city}
         onChange={(v) => update((s) => ({ ...s, profile: { ...s.profile, shareTotals: v } }))} />
       {state.expenses.length === 0 ? <Button kind="plain" title="Fill with sample data to try it out" onPress={() => update((s) => ({ ...demoState(), profile: s.profile }))} /> : null}

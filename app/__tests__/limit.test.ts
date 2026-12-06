@@ -1,4 +1,4 @@
-import { dueAlerts, limitStatus, limitWarning, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
+import { dueAlerts, limitStatus, limitTone, percentLeft, limitWarning, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
 import { money } from '@/domain/money';
 import { emptyState, expense } from '../test-support/helpers';
 
@@ -26,11 +26,11 @@ test('a limit carries into the next month', () => {
   const s = setOverallLimit(emptyState(), { year: 2026, month: 11 }, 100000, new Date('2026-11-02T12:00:00Z'));
   expect(overallBudget(s.budgets, dec)?.limitPence).toBe(100000);
 });
-test('80% then 100% alerts fire once each', () => {
+test('85% then 100% pop-ups fire once each', () => {
   let s = setOverallLimit(emptyState(), dec, 10000, day(1));
   s = { ...s, expenses: [expense({ amountPence: 8500, occurredAt: day(2).toISOString() })] };
   let r = dueAlerts(s, day(26));
-  expect(r.alerts.map((a) => a.kind)).toEqual(['reached80']);
+  expect(r.alerts.map((a) => a.kind)).toEqual(['reached85']);
   expect(r.alerts[0].body).toContain('£85.00 of £100.00');
   r = dueAlerts(r.state, day(26));
   expect(r.alerts).toEqual([]);
@@ -58,4 +58,21 @@ test('a warning line under the spending, no notifications', () => {
   expect(limitWarning(limitStatus(money(10000), money(4000), dec, day(10)), 10)?.text).toBe("At this pace you'll spend about £124.00 this month.");
   expect(limitWarning(limitStatus(money(10000), money(8500), dec, day(26)), 26)?.text).toContain("You've used 85% of your limit");
   expect(limitWarning(limitStatus(money(10000), money(11250), dec, day(27)), 27)).toEqual({ tone: 'over', text: "You're £12.50 over your limit this month." });
+});
+
+test('colours: amber at 60% spent, red at 85%', () => {
+  expect(limitTone(0.59)).toBe('ok');
+  expect(limitTone(0.6)).toBe('amber');
+  expect(limitTone(0.849)).toBe('amber');
+  expect(limitTone(0.85)).toBe('red');
+  expect(limitTone(1.2)).toBe('red');
+});
+test('percentage left', () => {
+  expect(percentLeft(limitStatus(money(25000), money(3500), dec, day(6)))).toBe(86);
+  expect(percentLeft(limitStatus(money(25000), money(30000), dec, day(6)))).toBe(0);
+});
+test('no pop-up between 60% and 85%', () => {
+  let s = setOverallLimit(emptyState(), dec, 10000, day(1));
+  s = { ...s, expenses: [expense({ amountPence: 7000, occurredAt: day(2).toISOString() })] };
+  expect(dueAlerts(s, day(26)).alerts).toEqual([]);
 });

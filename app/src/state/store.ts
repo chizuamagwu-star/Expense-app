@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { syncAutoList } from '@/domain/autoList';
 import { dueAlerts, LimitAlert } from '@/domain/limit';
 import { AppState, emptyState } from '@/domain/types';
 import { storage } from './storage';
@@ -12,7 +13,7 @@ function load(): AppState {
   try {
     const raw = storage.get(KEY);
     state = raw ? { ...emptyState(), ...JSON.parse(raw) } : emptyState();
-    state = checkLimit(state!);
+    state = syncAutoList(checkLimit(state!), new Date());
   } catch {
     state = emptyState();
   }
@@ -23,7 +24,8 @@ export function getState(): AppState { return load(); }
 
 /** Applies a change, saves it, and redraws screens that use it. */
 export function update(change: (s: AppState) => AppState): void {
-  state = checkLimit(change(load()));
+  // The grocery list keeps itself up to date from receipts after every change.
+  state = syncAutoList(checkLimit(change(load())), new Date());
   storage.set(KEY, JSON.stringify(state));
   listeners.forEach((l) => l());
 }

@@ -2,9 +2,11 @@ import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
-import { expensesIn, limitStatus, limitWarning, overallBudget, spentIn } from '@/domain/limit';
+import { expensesIn, limitStatus, limitTone, limitWarning, overallBudget, percentLeft, spentIn } from '@/domain/limit';
+import { dailyTotals, expensesOn } from '@/domain/days';
+import { ExpenseRow, SpendingCalendar, todayKey } from '@/components/Spending';
 import { format, money } from '@/domain/money';
-import { compareMonths, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
+import { compareMonths, dayTitle, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
 import { Bar, Button, Card, Muted, Screen, Title } from '@/components/ui';
 import { categoryIcons, colourFor, colours } from '@/components/theme';
 import { dismissPopup, useAppState, useLimitPopup } from '@/state/store';
@@ -24,6 +26,15 @@ export default function SpendingScreen() {
   const warning = status && isCurrent ? limitWarning(status, ukDateParts(now).day) : null;
 
   const popup = useLimitPopup();
+  const tone = status ? limitTone(status.fraction) : 'ok';
+  const toneColour = tone === 'red' ? colours.danger : tone === 'amber' ? colours.amber : colours.accent;
+  const toneBg = tone === 'red' ? colours.dangerSoft : tone === 'amber' ? colours.amberSoft : colours.card;
+
+  const totals = useMemo(() => dailyTotals(state.expenses, month), [state.expenses, month]);
+  const [picked, setPicked] = useState<{ month: string; day: number } | null>(null);
+  const selectedDay = picked && picked.month === monthKey(month) ? picked.day : null;
+  const dayString = selectedDay ? `${monthKey(month)}-${String(selectedDay).padStart(2, '0')}` : null;
+  const dayExpenses = useMemo(() => (dayString ? expensesOn(state.expenses, dayString) : []), [state.expenses, dayString]);
 
   // Compare with last month's city figures while this month is still running (full months only).
   const avgMonth = isCurrent ? previousMonth(month) : month;
@@ -51,17 +62,20 @@ export default function SpendingScreen() {
         </Pressable>
       </View>
 
-      <Card>
+      <Card style={{ backgroundColor: toneBg, borderColor: tone === 'ok' ? colours.line : toneColour }}>
         <Muted>Spent {isCurrent ? 'so far' : ''}</Muted>
         <Text style={st.total}>{format(spent)}</Text>
         {status ? (
           <>
-            <Bar fraction={status.fraction} colour={status.fraction >= 1 ? colours.danger : status.fraction >= 0.8 ? colours.warn : colours.accent} />
-            <Muted>
-              {status.isOver
-                ? `${format(money(-status.left.pence))} over your ${format(status.limit)} limit`
-                : `${format(status.left)} left of ${format(status.limit)}${isCurrent ? ` · about ${format(status.safePerDay)} a day` : ''}`}
-            </Muted>
+            <Bar fraction={status.fraction} colour={toneColour} />
+            {status.isOver ? (
+              <Text style={[st.left, { color: toneColour }]}>{format(money(-status.left.pence))} over your {format(status.limit)} limit</Text>
+            ) : (
+              <Text style={[st.left, { color: toneColour }]}>
+                {percentLeft(status)}% left: {format(status.left)} of {format(status.limit)}
+              </Text>
+            )}
+            {!status.isOver && isCurrent ? <Muted>About {format(status.safePerDay)} a day for the rest of the month</Muted> : null}
             {warning ? <Text style={[st.warning, warning.tone === 'over' && { color: colours.danger }]}>{warning.text}</Text> : null}
           </>
         ) : (
@@ -92,6 +106,25 @@ export default function SpendingScreen() {
           ))}
         </Card>
       )}
+
+      <Card style={{ gap: 8 }}>
+        <View style={st.rowTop}>
+          <Title>Your month by day</Title>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/all-spending')}><Text style={st.link}>See all spending</Text></Pressable>
+        </View>
+        <SpendingCalendar month={month} totals={totals} selected={selectedDay} today={todayKey()}
+          onSelect={(d) => setPicked(selectedDay === d ? null : { month: monthKey(month), day: d })} />
+        {dayString ? (
+          <View>
+            <View style={[st.rowTop, { paddingTop: 6 }]}>
+              <Title>{dayTitle(new Date(`${dayString}T12:00:00`))}</Title>
+              <Title>{format(money(totals.get(selectedDay!) ?? 0))}</Title>
+            </View>
+            {dayExpenses.length ? dayExpenses.map((e, i) => <ExpenseRow key={e.id} e={e} first={i === 0} />)
+              : <Muted>Nothing spent this day.</Muted>}
+          </View>
+        ) : <Muted>Tap a day to see what you bought.</Muted>}
+      </Card>
 
       {tips.data.length ? (
         <Card style={{ gap: 8 }}>
@@ -159,6 +192,7 @@ const st = StyleSheet.create({
   arrow: { fontSize: 30, color: colours.accent, paddingHorizontal: 12 },
   total: { fontSize: 34, fontWeight: '700', color: colours.text },
   link: { color: colours.accent, fontWeight: '600', fontSize: 15 },
+  left: { fontSize: 16, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between' },

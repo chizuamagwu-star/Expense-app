@@ -21,7 +21,21 @@ export type LimitStatus = {
   onCourseToGoOver: boolean;
 };
 
-export type LimitAlert = { kind: 'reached80' | 'reached100' | 'onPace'; title: string; body: string; status: LimitStatus };
+/** The top card turns amber at 60% spent and red at 85% (Chizu, 2026-12-06). The pop-up comes at red and at 100%. */
+export const AMBER_AT = 0.6;
+export const RED_AT = 0.85;
+
+export function limitTone(fraction: number): 'ok' | 'amber' | 'red' {
+  return fraction >= RED_AT ? 'red' : fraction >= AMBER_AT ? 'amber' : 'ok';
+}
+
+/** Whole per cent of the limit still left, never below 0. £35 of £250 spent leaves 86%. */
+export function percentLeft(s: LimitStatus): number {
+  if (s.limit.pence <= 0) return 0;
+  return Math.max(0, Math.floor(((s.limit.pence - s.spent.pence) / s.limit.pence) * 100));
+}
+
+export type LimitAlert = { kind: 'reached85' | 'reached100' | 'onPace'; title: string; body: string; status: LimitStatus };
 
 /** The pace warning only fires on these days: earlier is too noisy, later is covered by 80% and 100%. */
 export const PACE_WARNING_DAYS = { from: 8, to: 24 };
@@ -81,7 +95,7 @@ export function setOverallLimit(state: AppState, month: Month, limitPence: numbe
   const updated: Budget = {
     ...base,
     limitPence,
-    alert80Sent: base.alert80Sent && status.fraction >= 0.8,
+    alert80Sent: base.alert80Sent && status.fraction >= RED_AT,
     alert100Sent: base.alert100Sent && status.fraction >= 1,
     alertPaceSent: base.alertPaceSent && status.onCourseToGoOver,
   };
@@ -92,8 +106,8 @@ export function setOverallLimit(state: AppState, month: Month, limitPence: numbe
 function alertFor(kind: LimitAlert['kind'], s: LimitStatus): LimitAlert {
   const days = `${s.daysLeft} ${s.daysLeft === 1 ? 'day' : 'days'}`;
   switch (kind) {
-    case 'reached80':
-      return { kind, status: s, title: '80% of your limit used', body: `You've spent ${format(s.spent)} of ${format(s.limit)}, with ${days} to go. About ${format(s.safePerDay)} a day keeps you on track.` };
+    case 'reached85':
+      return { kind, status: s, title: `${Math.floor(s.fraction * 100)}% of your limit used`, body: `You've spent ${format(s.spent)} of ${format(s.limit)}, with ${days} to go. About ${format(s.safePerDay)} a day keeps you on track.` };
     case 'reached100':
       return { kind, status: s, title: "You've reached your limit", body: `You've spent ${format(s.spent)} against your ${format(s.limit)} limit this month.` };
     case 'onPace':
@@ -111,8 +125,9 @@ export function dueAlerts(state: AppState, now: Date): { alerts: LimitAlert[]; s
   const alerts: LimitAlert[] = [];
   if (status.fraction >= 1) {
     if (!b.alert100Sent) { alerts.push(alertFor('reached100', status)); b.alert100Sent = true; b.alert80Sent = true; }
-  } else if (status.fraction >= 0.8) {
-    if (!b.alert80Sent) { alerts.push(alertFor('reached80', status)); b.alert80Sent = true; }
+  } else if (status.fraction >= RED_AT) {
+    // alert80Sent is the stored name for the red (85%) pop-up.
+    if (!b.alert80Sent) { alerts.push(alertFor('reached85', status)); b.alert80Sent = true; }
   } else {
     const day = ukDateParts(now).day;
     if (status.onCourseToGoOver && !b.alertPaceSent && day >= PACE_WARNING_DAYS.from && day <= PACE_WARNING_DAYS.to) {
@@ -129,7 +144,7 @@ export function dueAlerts(state: AppState, now: Date): { alerts: LimitAlert[]; s
  */
 export function limitWarning(s: LimitStatus, dayOfMonth: number): { tone: 'warn' | 'over'; text: string } | null {
   if (s.isOver) return { tone: 'over', text: `You're ${format(money(-s.left.pence, s.limit.currency))} over your limit this month.` };
-  if (s.fraction >= 0.8) return { tone: 'warn', text: `You've used ${Math.floor(s.fraction * 100)}% of your limit. About ${format(s.safePerDay)} a day keeps you on track.` };
+  if (s.fraction >= RED_AT) return { tone: 'warn', text: `You've used ${Math.floor(s.fraction * 100)}% of your limit. About ${format(s.safePerDay)} a day keeps you on track.` };
   if (s.onCourseToGoOver && dayOfMonth >= PACE_WARNING_DAYS.from) return { tone: 'warn', text: `At this pace you'll spend about ${format(s.projected)} this month.` };
   return null;
 }
