@@ -1,4 +1,4 @@
-import { sharedPriceIsShowable, suggestFromHistory } from '@/domain/prices';
+import { productsFromSearch, sharedPriceIsShowable, suggestFromHistory } from '@/domain/prices';
 import { expense, item } from '../test-support/helpers';
 
 const ex = [
@@ -19,4 +19,15 @@ test('shared prices need 3 people in 30 days', () => {
   expect(sharedPriceIsShowable(2, now, now)).toBe(false);
   expect(sharedPriceIsShowable(3, new Date('2026-11-10'), now)).toBe(true);
   expect(sharedPriceIsShowable(5, new Date('2026-10-01'), now)).toBe(false);
+});
+
+test('shared price search rows become products with shops cheapest first', () => {
+  expect(productsFromSearch([
+    { item_key: 'fox crunch creams|200g', item_name: "Fox's Crunch Creams 200g", chain: 'Tesco', reports: 4, usual_pence: 125 },
+    { item_key: 'fox crunch creams|200g', item_name: "Fox's Crunch Creams 200g", chain: 'Asda', reports: 3, usual_pence: 120 },
+    { item_key: 'x', item_name: 'Too few', chain: 'Aldi', reports: 2, usual_pence: 100 },
+    { nonsense: true },
+  ])).toEqual([{ itemKey: 'fox crunch creams|200g', itemName: "Fox's Crunch Creams 200g", shops: [
+    { chain: 'Asda', reports: 3, usualPence: 120 }, { chain: 'Tesco', reports: 4, usualPence: 125 }] }]);
+  expect(productsFromSearch(null)).toEqual([]);
 });

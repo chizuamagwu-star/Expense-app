@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { CityAverage, cityAveragesFromServer } from '@/domain/benchmark';
-import { CheaperTip, cheaperElsewhere, recentProducts, SharedPrice } from '@/domain/prices';
+import { CheaperTip, cheaperElsewhere, productsFromSearch, recentProducts, SharedPrice, SharedProduct } from '@/domain/prices';
 import { getState } from '@/state/store';
 import { serverConfigured } from './config';
 import { rpc } from './sharedServer';
@@ -54,4 +54,12 @@ export function useCheaperTips(): Loaded<CheaperTip[]> {
     const tips = await Promise.all(products.map(async (p) => cheaperElsewhere(p, await sharedPricesFor(p.productKey, s.profile.city))));
     return tips.filter((t): t is CheaperTip => t !== null).sort((a, b) => b.savingPence - a.savingPence);
   });
+}
+
+/** Other students' prices for a typed item, by shop. Pass null to not search yet. */
+export function useSharedPriceSearch(text: string | null): Loaded<SharedProduct[]> {
+  const city = getState().profile.city;
+  const q = (text ?? '').trim().toLowerCase().slice(0, 60);
+  return useCached(q ? `search|${city}|${q}` : 'search|none', [] as SharedProduct[], async () =>
+    q ? productsFromSearch(await rpc('price_search', { p_text: q, p_area: city })) : []);
 }

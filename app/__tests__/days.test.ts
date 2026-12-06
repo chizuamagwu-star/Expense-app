@@ -1,4 +1,4 @@
-import { calendarWeeks, cellAmount, dailyTotals, deleteExpense, editExpense, expensesOn, groupByDay, mergeReceiptParts, searchExpenses } from '@/domain/days';
+import { calendarWeeks, categoriesIn, cellAmount, dailyTotals, deleteExpense, editExpense, expensesOn, groupByDay, mergeReceiptParts, searchExpenses } from '@/domain/days';
 import { emptyState, expense } from '../test-support/helpers';
 
 const dec = { year: 2026, month: 12 };
@@ -52,4 +52,12 @@ test('two photos of one receipt count once', () => {
   expect(m.items.map((i) => i.name)).toEqual(['Milk', 'Bread', 'Eggs', 'Rice', 'Pasta']);
   expect(m).toMatchObject({ merchant: 'Sainsbury’s', totalPence: 1185, date: '2026-12-06' });
   expect(mergeReceiptParts(top, { ...bottom, items: [l('Rice', 300)] }).items).toHaveLength(4);
+});
+
+test('a day’s categories for the filter buttons, biggest first', () => {
+  expect(categoriesIn(expensesOn(list, '2026-12-05'))).toEqual([
+    { category: 'Groceries', pence: 3000, count: 1 },
+    { category: 'Eating out', pence: 534, count: 1 },
+    { category: 'Travel', pence: 0, count: 1 },
+  ]);
 });

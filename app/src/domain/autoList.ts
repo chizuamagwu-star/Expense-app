@@ -1,4 +1,4 @@
-import { displayName, listFor, normaliseItemName, staples } from './grocery';
+import { addItem, displayName, listFor, normaliseItemName, staples } from './grocery';
 import { dayKey, Month, monthKey, monthOf } from './month';
 import { AppState, Expense, GroceryItem, LineItem, newId } from './types';
 
@@ -140,15 +140,54 @@ export function priceInfo(lines: GroceryLine[], key: string): PriceInfo | null {
   return { usualPence: usual, cheapestPence: cheapest.unitPence, cheapestShop: cheapest.shop, times: mine.length };
 }
 
-/** Estimated cost of the items still to buy. */
+/** Price for one used in the budget: the user's own pick first, then what they usually paid. */
+export function itemPrice(item: GroceryItem, lines: GroceryLine[]): { pence: number; shop: string | null; from: 'planned' | 'history' } | null {
+  if (item.plannedPence && item.plannedPence > 0) return { pence: item.plannedPence, shop: item.plannedShop ?? null, from: 'planned' };
+  const p = priceInfo(lines, item.normalisedName);
+  return p ? { pence: p.usualPence, shop: null, from: 'history' } : null;
+}
+
+/** Estimated budget for the items still to buy (ticked items are bought, so they drop out). */
 export function estimateList(items: GroceryItem[], lines: GroceryLine[]): { pence: number; unpriced: number } {
   let pence = 0, unpriced = 0;
   for (const i of items) {
     if (i.isTicked) continue;
-    const p = priceInfo(lines, i.normalisedName);
-    if (p) pence += p.usualPence * i.quantity; else unpriced++;
+    const p = itemPrice(i, lines);
+    if (p) pence += p.pence * i.quantity; else unpriced++;
   }
   return { pence, unpriced };
+}
+
+/** Sets (or clears, with null) the price for one and the planned shop of a list item. */
+export function setPlannedPrice(state: AppState, id: string, pence: number | null, shop: string | null): AppState {
+  const ok = pence !== null && Number.isInteger(pence) && pence > 0 && pence <= 100000;
+  return { ...state, groceries: state.groceries.map((g) => (g.id === id ? { ...g, plannedPence: ok ? pence : null, plannedShop: ok ? shop : null } : g)) };
+}
+
+export type NewListItem = { name: string; quantity: number; pence: number | null; shop: string | null };
+
+/** Adds an item from the add form with its quantity and, if known, its price and shop. */
+export function addListItem(state: AppState, input: NewListItem, month: Month, now: Date): AppState {
+  const key = normaliseItemName(input.name);
+  if (!key) return state;
+  const quantity = Math.min(Math.max(Math.round(input.quantity) || 1, 1), 99);
+  const mk = monthKey(month);
+  const existing = state.groceries.find((g) => g.monthKey === mk && g.normalisedName === key);
+  let next: AppState;
+  let id: string;
+  if (existing) {
+    id = existing.id;
+    next = { ...state, groceries: state.groceries.map((g) => (g.id === id ? { ...g, isTicked: false, quantity } : g)) };
+  } else {
+    next = addItem(state, input.name, 'manual', month, now);
+    const added = next.groceries.find((g) => g.monthKey === mk && g.normalisedName === key);
+    if (!added) return state;
+    id = added.id;
+    next = setQuantity(next, id, quantity);
+  }
+  const removed = next.groceryRemoved?.[mk];
+  if (removed?.includes(key)) next = putBack(next, month, key);
+  return input.pence ? setPlannedPrice(next, id, input.pence, input.shop) : next;
 }
 
 export type HistoryFilter = { month?: Month | null; text?: string; shop?: string | null };

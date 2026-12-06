@@ -1,5 +1,6 @@
-import { estimateList, groceryHistory, groceryLines, priceInfo, putBack, removedItems, removeFromList, setQuantity, shopsIn, suggestions, syncAutoList, togglePin } from '@/domain/autoList';
+import { addListItem, estimateList, itemPrice, setPlannedPrice, groceryHistory, groceryLines, priceInfo, putBack, removedItems, removeFromList, setQuantity, shopsIn, suggestions, syncAutoList, togglePin } from '@/domain/autoList';
 import { listFor } from '@/domain/grocery';
+import { monthKey } from '@/domain/month';
 import { receiptExpense } from '@/domain/manualEntry';
 import { emptyState } from '../test-support/helpers';
 
@@ -65,4 +66,23 @@ test('prices, estimate and history', () => {
   expect(groceryHistory(lines, { text: 'bread' }).map((x) => x.name)).toEqual(['Hovis white bread 800g']);
   expect(groceryHistory(lines, { month: { year: 2026, month: 11 } })).toEqual([]);
   expect(shopsIn(lines)).toEqual([lines[0].shop, 'Lidl']);
+});
+
+test('add form: quantity and price go into the estimated budget; ticking takes them out', () => {
+  const dec = { year: 2026, month: 12 };
+  let s = addListItem(emptyState(), { name: 'Oat milk 1L', quantity: 2, pence: 145, shop: 'Lidl' }, dec, now);
+  const oat = listFor(s.groceries, dec)[0];
+  expect(oat).toMatchObject({ name: 'Oat milk 1L', quantity: 2, plannedPence: 145, plannedShop: 'Lidl' });
+  expect(estimateList(listFor(s.groceries, dec), [])).toEqual({ pence: 290, unpriced: 0 });
+  s = addListItem(s, { name: 'Chin chin 140g', quantity: 1, pence: null, shop: null }, dec, now);
+  expect(estimateList(listFor(s.groceries, dec), [])).toEqual({ pence: 290, unpriced: 1 });
+  s = setPlannedPrice(s, oat.id, 180, 'Tesco');
+  expect(itemPrice(listFor(s.groceries, dec)[0], [])).toEqual({ pence: 180, shop: 'Tesco', from: 'planned' });
+  s = setPlannedPrice(s, oat.id, null, null);
+  expect(itemPrice(listFor(s.groceries, dec)[0], [])).toBeNull();
+  // adding something you removed earlier puts it back
+  const chin = listFor(s.groceries, dec)[1];
+  s = addListItem(removeFromList(s, chin.id), { name: 'chin chin 140g', quantity: 3, pence: null, shop: null }, dec, now);
+  expect(listFor(s.groceries, dec).find((g) => g.normalisedName === chin.normalisedName)?.quantity).toBe(3);
+  expect(s.groceryRemoved[monthKey(dec)] ?? []).not.toContain(chin.normalisedName);
 });

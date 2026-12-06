@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
 import { expensesIn, limitStatus, limitTone, limitWarning, overallBudget, percentLeft, spentIn } from '@/domain/limit';
-import { dailyTotals, expensesOn } from '@/domain/days';
+import { categoriesIn, dailyTotals, expensesOn } from '@/domain/days';
 import { ExpenseRow, SpendingCalendar, todayKey } from '@/components/Spending';
 import { format, money } from '@/domain/money';
 import { compareMonths, dayTitle, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
@@ -35,6 +35,10 @@ export default function SpendingScreen() {
   const selectedDay = picked && picked.month === monthKey(month) ? picked.day : null;
   const dayString = selectedDay ? `${monthKey(month)}-${String(selectedDay).padStart(2, '0')}` : null;
   const dayExpenses = useMemo(() => (dayString ? expensesOn(state.expenses, dayString) : []), [state.expenses, dayString]);
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
+  const dayCategories = categoriesIn(dayExpenses);
+  const activeFilter = dayCategories.some((c) => c.category === dayFilter) ? dayFilter : null;
+  const shownDay = activeFilter ? dayExpenses.filter((e) => (e.category ?? 'Other') === activeFilter) : dayExpenses;
 
   // Compare with last month's city figures while this month is still running (full months only).
   const avgMonth = isCurrent ? previousMonth(month) : month;
@@ -113,14 +117,29 @@ export default function SpendingScreen() {
           <Pressable accessibilityRole="link" onPress={() => router.push('/all-spending')}><Text style={st.link}>See all spending</Text></Pressable>
         </View>
         <SpendingCalendar month={month} totals={totals} selected={selectedDay} today={todayKey()}
-          onSelect={(d) => setPicked(selectedDay === d ? null : { month: monthKey(month), day: d })} />
+          onSelect={(d) => { setDayFilter(null); setPicked(selectedDay === d ? null : { month: monthKey(month), day: d }); }} />
         {dayString ? (
           <View>
             <View style={[st.rowTop, { paddingTop: 6 }]}>
               <Title>{dayTitle(new Date(`${dayString}T12:00:00`))}</Title>
               <Title>{format(money(totals.get(selectedDay!) ?? 0))}</Title>
             </View>
-            {dayExpenses.length ? dayExpenses.map((e, i) => <ExpenseRow key={e.id} e={e} first={i === 0} />)
+            {dayCategories.length > 1 ? (
+              <View style={st.filters}>
+                {[{ category: null as string | null, pence: totals.get(selectedDay!) ?? 0 }, ...dayCategories].map((c) => {
+                  const on = activeFilter === c.category;
+                  return (
+                    <Pressable key={c.category ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: on }}
+                      onPress={() => setDayFilter(c.category)} style={[st.filter, on && st.filterOn]}>
+                      <Text style={[st.filterText, on && { color: 'white' }]}>
+                        {c.category ? `${categoryIcons[c.category] ?? '•'} ${c.category}` : 'All'} {format(money(c.pence))}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {shownDay.length ? shownDay.map((e, i) => <ExpenseRow key={e.id} e={e} first={i === 0} />)
               : <Muted>Nothing spent this day.</Muted>}
           </View>
         ) : <Muted>Tap a day to see what you bought.</Muted>}
@@ -205,4 +224,8 @@ const st = StyleSheet.create({
   tipName: { fontSize: 16, fontWeight: '600', color: colours.text },
   compare: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   standing: { fontSize: 14, fontWeight: '600' },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 6 },
+  filter: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
+  filterOn: { backgroundColor: colours.accent, borderColor: colours.accent },
+  filterText: { fontSize: 13, color: colours.text },
 });

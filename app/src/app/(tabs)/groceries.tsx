@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { estimateList, groceryHistory, groceryLines, priceInfo, putBack, removedItems, removeFromList, sectionOfName, setQuantity, shopsIn, togglePin } from '@/domain/autoList';
-import { addItem, listFor, staples, toggleGrocery } from '@/domain/grocery';
-import { format, money } from '@/domain/money';
+import { Pressable, ScrollView, TextInput, StyleSheet, Text, View } from 'react-native';
+import { addListItem, estimateList, groceryHistory, groceryLines, itemPrice, priceInfo, putBack, removedItems, removeFromList, sectionOfName, setPlannedPrice, setQuantity, shopsIn, togglePin } from '@/domain/autoList';
+import { listFor, normaliseItemName, staples, toggleGrocery } from '@/domain/grocery';
+import { format, money, parseAmountToken } from '@/domain/money';
 import { dayTitle, Month, monthOf, monthTitle, nextMonth, previousMonth, compareMonths } from '@/domain/month';
 import { GroceryItem } from '@/domain/types';
-import { Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
+import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
+import { StudentPrices } from '@/components/StudentPrices';
 import { colours } from '@/components/theme';
 import { update, useAppState } from '@/state/store';
 
@@ -16,7 +17,7 @@ export default function GroceriesScreen() {
   return (
     <Screen>
       <View style={st.tabs}>
-        {([['list', 'View this month’s list'], ['history', 'What I’ve bought']] as const).map(([t, label]) => (
+        {([['list', 'Shopping list'], ['history', 'Bought before']] as const).map(([t, label]) => (
           <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[st.tab, tab === t && st.tabOn]}>
             <Text style={[st.tabText, tab === t && { color: 'white' }]}>{label}</Text>
           </Pressable>
@@ -35,30 +36,41 @@ function ThisMonth() {
   const pinned = new Set(staples(state.groceries).map((s) => s.normalisedName));
   const removed = removedItems(state, month, lines);
   const estimate = estimateList(items, lines);
-  const [text, setText] = useState('');
   const left = items.filter((i) => !i.isTicked).length;
   const food = items.filter((i) => sectionOfName(i.name) === 'food');
   const household = items.filter((i) => sectionOfName(i.name) === 'household');
-
-  function add() {
-    if (!text.trim()) return;
-    update((s) => addItem(s, text, 'manual', month, new Date()));
-    setText('');
-  }
 
   return (
     <>
       <Card>
         <Muted>{monthTitle(month)}</Muted>
-        <Text style={st.big}>{items.length === 0 ? 'No list yet' : left === 0 ? 'All bought' : `${left} to buy`}</Text>
         {items.length === 0 ? (
-          <Muted>Snap a grocery receipt and your list builds itself from what you buy.</Muted>
-        ) : estimate.pence > 0 ? (
-          <Muted>About {format(money(estimate.pence))} for what’s left{estimate.unpriced ? `, plus ${estimate.unpriced} ${estimate.unpriced === 1 ? 'item' : 'items'} without a price yet` : ''}.</Muted>
-        ) : null}
+          <>
+            <Text style={st.big}>No list yet</Text>
+            <Muted>Snap a grocery receipt and your list builds itself from what you buy.</Muted>
+          </>
+        ) : (
+          <>
+            <View style={st.summary}>
+              <Text style={st.big}>{left === 0 ? 'All bought' : `${left} to buy`}</Text>
+              {left ? (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Muted>Estimated budget</Muted>
+                  <Text style={st.big}>{format(money(estimate.pence))}</Text>
+                </View>
+              ) : null}
+            </View>
+            {left ? (
+              <Muted>
+                Based on what you paid last time. Prices may have changed.
+                {estimate.unpriced ? ` ${estimate.unpriced} ${estimate.unpriced === 1 ? 'item' : 'items'} not included.` : ''}
+              </Muted>
+            ) : null}
+          </>
+        )}
       </Card>
 
-      <Field label="Add something" placeholder="e.g. 2 oat milk" value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" />
+      <AddForm month={month} lines={lines} />
 
       {food.length ? <ListCard title="Food" items={food} lines={lines} pinned={pinned} /> : null}
       {household.length ? <ListCard title="Toiletries and cleaning" items={household} lines={lines} pinned={pinned} /> : null}
@@ -81,27 +93,78 @@ function ThisMonth() {
   );
 }
 
+function AddForm({ month, lines }: { month: ReturnType<typeof monthOf>; lines: ReturnType<typeof groceryLines> }) {
+  const [name, setName] = useState('');
+  const [qty, setQty] = useState(1);
+  const [price, setPrice] = useState('');
+  const [shop, setShop] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const mine = name.trim() ? priceInfo(lines, normaliseItemName(name)) : null;
+  const pence = price.trim() ? parseAmountToken(price.trim().startsWith('£') ? price.trim() : `£${price.trim()}`) : null;
+
+  function add() {
+    if (!name.trim()) return;
+    update((s) => addListItem(s, { name, quantity: qty, pence: pence ?? null, shop: pence ? shop : null }, month, new Date()));
+    setName(''); setQty(1); setPrice(''); setShop(null); setPicked(null); setAsking(null);
+  }
+
+  return (
+    <Card style={{ gap: 10 }}>
+      <Title>Add something</Title>
+      <TextInput placeholder="Item, e.g. oat milk 1L" placeholderTextColor={colours.muted} value={name} style={st.input}
+        onChangeText={(t) => { setName(t); setAsking(null); }} returnKeyType="done" onSubmitEditing={add} />
+      <View style={st.formRow}>
+        <View style={st.qty}>
+          <Pressable accessibilityLabel="Fewer" onPress={() => setQty(Math.max(1, qty - 1))}><Text style={st.qtyBtn}>−</Text></Pressable>
+          <Text style={st.qtyText}>×{qty}</Text>
+          <Pressable accessibilityLabel="More" onPress={() => setQty(Math.min(99, qty + 1))}><Text style={st.qtyBtn}>+</Text></Pressable>
+        </View>
+        <TextInput placeholder={mine ? `£${(mine.usualPence / 100).toFixed(2)} (last time)` : 'Price for one (optional)'} placeholderTextColor={colours.muted}
+          keyboardType="decimal-pad" value={price} onChangeText={(t) => { setPrice(t); setShop(null); setPicked(null); }} style={[st.input, { flex: 1 }]} />
+      </View>
+      {shop && pence ? <Muted>Planned at {shop}</Muted> : null}
+      {mine && !price ? <Muted>You usually pay {format(money(mine.usualPence))}{mine.cheapestShop ? `, cheapest at ${mine.cheapestShop}` : ''}. Leave the price empty to use it.</Muted> : null}
+      {name.trim() && !price && asking !== name ? (
+        <Pressable onPress={() => setAsking(name)}><Text style={st.link}>Don’t know the price? Get it from other students</Text></Pressable>
+      ) : null}
+      {asking && asking === name ? (
+        <StudentPrices text={asking} picked={picked} onPick={(p, chain) => { setPrice((p / 100).toFixed(2)); setShop(chain); setPicked(chain); setAsking(null); }} />
+      ) : null}
+      <Button title="Add to list" onPress={add} disabled={!name.trim()} />
+    </Card>
+  );
+}
+
 function ListCard({ title, items, lines, pinned }: { title: string; items: GroceryItem[]; lines: ReturnType<typeof groceryLines>; pinned: Set<string> }) {
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       <Label>{title}</Label>
       <Card style={{ gap: 0, paddingVertical: 2 }}>
         {items.map((i, n) => {
           const p = priceInfo(lines, i.normalisedName);
+          const price = itemPrice(i, lines);
           const isPinned = pinned.has(i.normalisedName);
           return (
-            <View key={i.id} style={[st.item, n > 0 && st.line]}>
+            <View key={i.id} style={n > 0 && st.line}>
+            <View style={st.item}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: i.isTicked }} onPress={() => update((s) => toggleGrocery(s, i.id))} style={st.tick}>
                 <Text style={st.tickText}>{i.isTicked ? '☑︎' : '☐'}</Text>
               </Pressable>
               <View style={{ flex: 1 }}>
                 <Text style={[st.name, i.isTicked && st.done]}>{i.name}</Text>
-                {p ? (
+                {price?.from === 'planned' ? (
+                  <Muted>{format(money(price.pence))}{price.shop ? ` at ${price.shop}` : ''} (your pick)</Muted>
+                ) : p ? (
                   <Muted>
                     Usually {format(money(p.usualPence))}
                     {p.cheapestShop && p.cheapestPence < p.usualPence ? ` · cheapest ${format(money(p.cheapestPence))} at ${p.cheapestShop}` : ''}
                   </Muted>
-                ) : null}
+                ) : <Muted>No price yet</Muted>}
+                <Pressable accessibilityLabel={`Compare shops for ${i.name}`} onPress={() => setOpen(open === i.id ? null : i.id)}>
+                  <Text style={st.smallLink}>{open === i.id ? 'Close' : price ? 'Compare shops' : 'Add a price'}</Text>
+                </Pressable>
               </View>
               <View style={st.qty}>
                 <Pressable accessibilityLabel={`Fewer ${i.name}`} onPress={() => update((s) => setQuantity(s, i.id, i.quantity - 1))}><Text style={st.qtyBtn}>−</Text></Pressable>
@@ -113,10 +176,36 @@ function ListCard({ title, items, lines, pinned }: { title: string; items: Groce
               </Pressable>
               <Pressable accessibilityLabel={`Remove ${i.name}`} onPress={() => update((s) => removeFromList(s, i.id))}><Text style={st.remove}>✕</Text></Pressable>
             </View>
+            {open === i.id ? <ComparePanel item={i} usual={p?.usualPence ?? null} usualShop={lines.find((l) => l.key === i.normalisedName)?.shop ?? null} onDone={() => setOpen(null)} /> : null}
+            </View>
           );
         })}
       </Card>
     </>
+  );
+}
+
+function ComparePanel({ item, usual, usualShop, onDone }: { item: GroceryItem; usual: number | null; usualShop: string | null; onDone: () => void }) {
+  const [typed, setTyped] = useState('');
+  const pence = typed.trim() ? parseAmountToken(`£${typed.trim().replace(/^£/, '')}`) : null;
+  return (
+    <View style={st.panel}>
+      {usual ? <Text style={st.name}>You paid {format(money(usual))}{usualShop ? ` at ${usualShop}` : ''} last time.</Text> : null}
+      <Label>Other students</Label>
+      <StudentPrices text={item.name} picked={item.plannedShop ?? null} onPick={(p, chain) => { update((s) => setPlannedPrice(s, item.id, p, chain)); onDone(); }} />
+      <Label>Or type a price for one</Label>
+      <View style={st.formRow}>
+        <TextInput placeholder="e.g. 1.50" placeholderTextColor={colours.muted} keyboardType="decimal-pad" value={typed} onChangeText={setTyped} style={[st.input, { flex: 1 }]} />
+        <Pressable disabled={!pence} onPress={() => { update((s) => setPlannedPrice(s, item.id, pence, null)); onDone(); }}>
+          <Text style={[st.link, !pence && { opacity: 0.4 }]}>Use</Text>
+        </Pressable>
+      </View>
+      {item.plannedPence ? (
+        <Pressable onPress={() => { update((s) => setPlannedPrice(s, item.id, null, null)); onDone(); }}>
+          <Text style={st.smallLink}>{usual ? 'Go back to my usual price' : 'Clear my price'}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -181,6 +270,11 @@ const st = StyleSheet.create({
   tab: { flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: colours.accent, alignItems: 'center', backgroundColor: colours.card },
   tabOn: { backgroundColor: colours.accent },
   tabText: { color: colours.accent, fontWeight: '600', fontSize: 15 },
+  summary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  input: { borderWidth: 1, borderColor: colours.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colours.text, backgroundColor: colours.card, minWidth: 0 },
+  formRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  smallLink: { color: colours.accent, fontWeight: '600', fontSize: 13, paddingTop: 2 },
+  panel: { gap: 8, paddingBottom: 12, paddingLeft: 32 },
   big: { fontSize: 26, fontWeight: '700', color: colours.text },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },

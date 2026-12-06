@@ -1,6 +1,6 @@
 import { daysInMonth, dayKey, Month, monthKey } from './month';
 import { ParsedReceipt } from './receipt';
-import { AppState, Category, Expense } from './types';
+import { AppState, Category, Expense, OTHER } from './types';
 
 /** Spending per London calendar day in a month (refunds come off, work is left out), keyed by day of month. */
 export function dailyTotals(expenses: Expense[], month: Month): Map<number, number> {
@@ -94,4 +94,17 @@ export function mergeReceiptParts(first: ParsedReceipt, second: ParsedReceipt): 
     date: first.date ?? second.date,
     items: [...first.items, ...second.items.slice(overlap)],
   };
+}
+
+/** The categories a list of purchases falls under, biggest first, for filter buttons. Work purchases are counted at £0. */
+export function categoriesIn(expenses: Expense[]): { category: Category; pence: number; count: number }[] {
+  const by = new Map<Category, { category: Category; pence: number; count: number }>();
+  for (const e of expenses) {
+    const c = e.category ?? OTHER;
+    const row = by.get(c) ?? { category: c, pence: 0, count: 0 };
+    row.pence += e.isWork ? 0 : e.amountPence;
+    row.count += 1;
+    by.set(c, row);
+  }
+  return [...by.values()].sort((a, b) => b.pence - a.pence || a.category.localeCompare(b.category));
 }

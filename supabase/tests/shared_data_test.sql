@@ -65,6 +65,16 @@ do $$ declare r record; begin
   end if;
 end $$;
 
+-- Search by typed words finds the same chains; fewer than 3 phones stay hidden.
+do $$ begin
+  if (select string_agg(chain || ':' || usual_pence, ',') from price_search('volvic water', 'SE15')) <> 'Tesco:250,Waitrose:400' then
+    raise exception 'FAIL: price search %', (select string_agg(chain || ':' || usual_pence, ',') from price_search('volvic water', 'SE15'));
+  end if;
+  if exists (select 1 from price_search('volvic crisps', 'SE15')) or exists (select 1 from price_search('  ', null)) then
+    raise exception 'FAIL: price search matched too much';
+  end if;
+end $$;
+
 -- The app can't read raw rows or call the photo counter.
 do $$ begin
   begin

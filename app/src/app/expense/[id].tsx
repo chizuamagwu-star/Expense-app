@@ -54,7 +54,8 @@ export default function EditExpense() {
           <Text style={[st.arrow, dayKey(when) >= dayKey(new Date()) && { opacity: 0.25 }]}>›</Text>
         </Pressable>
       </View>
-      <Label>Category</Label>
+      <Label>Count this purchase as</Label>
+      <Muted>Moves the whole purchase to that category when you save. The app remembers it for this shop next time.</Muted>
       <View style={st.chips}>
         {CATEGORIES.map((c) => (
           <Pressable key={c} onPress={() => setCategory(c)} style={[st.chip, category === c && st.chipOn]}>

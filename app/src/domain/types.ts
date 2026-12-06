@@ -71,6 +71,10 @@ export type GroceryItem = {
   isStaple: boolean;
   addedAt: string;
   sortOrder: number;
+  /** Price for one that the user typed or picked from other students' prices. */
+  plannedPence?: number | null;
+  /** Shop the user plans to buy it at, when picked from other students' prices. */
+  plannedShop?: string | null;
 };
 
 export type StudentType = 'international' | 'uk' | 'notStudent';

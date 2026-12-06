@@ -97,3 +97,20 @@ export function recentProducts(expenses: Expense[], now: Date, days = 30, limit 
   }
   return [...seen.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit).map(({ at: _at, ...rest }) => rest);
 }
+
+/** One product other students bought, with its usual price at each shop, cheapest first. */
+export type SharedProduct = { itemKey: string; itemName: string; shops: { chain: string; reports: number; usualPence: number }[] };
+
+/** Turns price_search rows into products. Anything malformed is dropped. */
+export function productsFromSearch(rows: unknown): SharedProduct[] {
+  if (!Array.isArray(rows)) return [];
+  const out = new Map<string, SharedProduct>();
+  for (const r of rows as Record<string, unknown>[]) {
+    if (typeof r?.item_key !== 'string' || typeof r?.item_name !== 'string' || typeof r?.chain !== 'string'
+      || typeof r?.reports !== 'number' || typeof r?.usual_pence !== 'number' || r.reports < 3 || r.usual_pence <= 0) continue;
+    const p = out.get(r.item_key) ?? { itemKey: r.item_key, itemName: r.item_name, shops: [] };
+    p.shops.push({ chain: r.chain, reports: r.reports, usualPence: r.usual_pence });
+    out.set(r.item_key, p);
+  }
+  return [...out.values()].map((p) => ({ ...p, shops: [...p.shops].sort((a, b) => a.usualPence - b.usualPence) }));
+}
