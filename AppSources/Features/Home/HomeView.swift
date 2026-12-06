@@ -46,7 +46,7 @@ struct HomeView: View {
                 }
 
                 ForEach(ExpenseSummary.groupedByDay(monthExpenses), id: \.day) { group in
-                    Section(group.day.formatted(.dateTime.weekday(.wide).day().month(.wide))) {
+                    Section(group.day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Money.ukLocale))) {
                         ForEach(group.expenses) { expense in
                             Button { editing = expense } label: { ExpenseRow(expense: expense) }
                                 .tint(.primary)
