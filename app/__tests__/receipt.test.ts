@@ -1,5 +1,5 @@
 import { manualExpense, receiptExpense } from '@/domain/manualEntry';
-import { parseReceiptText, parseTillScreenText } from '@/domain/receipt';
+import { checkReceipt, editLine, parseReceiptText, parseTillScreenText } from '@/domain/receipt';
 
 const TESCO = `TESCO
 Express Peckham
@@ -43,4 +43,29 @@ test('typed in later: item, price and shop', () => {
   expect(e.items[0]).toMatchObject({ name: 'Oat milk', normalisedName: 'oat milk', pricePence: 140 });
   const h = manualExpense({ what: 'Haircut', pricePence: 1200, occurredAt: new Date() });
   expect(h.category).toBe('Other');
+});
+
+
+describe('checking a read receipt', () => {
+  const items = [
+    { name: 'Milk', pricePence: 145, quantity: 1 },
+    { name: 'Bananas', pricePence: 98, quantity: 1 },
+    { name: 'Clubcard price', pricePence: -20, quantity: 1 },
+  ];
+  it('adds up when the lines match the total, discounts included', () => {
+    expect(checkReceipt(items, 223)).toEqual({ itemsPence: 223, differencePence: 0, addsUp: true });
+  });
+  it('flags a missing line', () => {
+    expect(checkReceipt(items, 333)).toEqual({ itemsPence: 223, differencePence: 110, addsUp: false });
+  });
+  it('has nothing to check without lines or a total', () => {
+    expect(checkReceipt([], 100)).toBeNull();
+    expect(checkReceipt(items, null)).toBeNull();
+  });
+  it('edits or removes a line', () => {
+    const r = { merchant: 'Tesco', merchantRaw: 'TESCO', totalPence: 223, date: null, items };
+    expect(editLine(r, 1, { name: ' Bananas loose ', pricePence: 110, quantity: 1 }).items[1]).toEqual({ name: 'Bananas loose', pricePence: 110, quantity: 1 });
+    expect(editLine(r, 2, { name: '', pricePence: -20, quantity: 1 }).items).toHaveLength(2);
+    expect(r.items).toHaveLength(3);
+  });
 });

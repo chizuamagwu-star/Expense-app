@@ -81,3 +81,20 @@ export function parseTillScreenText(text: string): number | null {
   const all = lines.flatMap(amounts);
   return all.length ? Math.max(...all) : null;
 }
+
+export type ReceiptCheck = { itemsPence: number; differencePence: number; addsUp: boolean };
+
+/** Compares the item lines with the total, so the app can flag a line the photo reader may have missed or misread. */
+export function checkReceipt(items: ParsedLine[], totalPence: number | null): ReceiptCheck | null {
+  if (!items.length || totalPence === null) return null;
+  const itemsPence = items.reduce((sum, i) => sum + i.pricePence, 0);
+  const differencePence = totalPence - itemsPence;
+  return { itemsPence, differencePence, addsUp: Math.abs(differencePence) <= 1 };
+}
+
+/** Returns a copy of the receipt with one line changed. A blank name or a zero price removes the line. */
+export function editLine(receipt: ParsedReceipt, index: number, line: ParsedLine): ParsedReceipt {
+  const keep = line.name.trim() !== '' && line.pricePence !== 0;
+  const items = receipt.items.flatMap((old, n) => (n !== index ? [old] : keep ? [{ ...line, name: line.name.trim() }] : []));
+  return { ...receipt, items };
+}
