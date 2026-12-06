@@ -216,6 +216,9 @@ function History() {
   const [month, setMonth] = useState<Month | null>(null);
   const [text, setText] = useState('');
   const [shop, setShop] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const thisMonth = listFor(state.groceries, now);
   const shown = groceryHistory(lines, { month, text, shop });
   const shops = shopsIn(lines);
   const prices = shown.map((l) => l.unitPence);
@@ -250,15 +253,36 @@ function History() {
       ) : null}
       {shown.length === 0 ? <Muted>Nothing matches that.</Muted> : (
         <Card style={{ gap: 0, paddingVertical: 2 }}>
-          {shown.slice(0, 200).map((l, n) => (
-            <View key={`${l.expenseId}-${n}`} style={[st.row, n > 0 && st.line]}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.name}>{l.quantity > 1 ? `${l.quantity} × ` : ''}{l.name}</Text>
-                <Muted>{[l.shop, dayTitle(new Date(`${l.day}T12:00:00`))].filter(Boolean).join(' · ')}</Muted>
+          {shown.slice(0, 200).map((l, n) => {
+            const rowKey = `${l.expenseId}-${n}`;
+            const onList = thisMonth.find((g) => g.normalisedName === l.key && !g.isTicked);
+            return (
+              <View key={rowKey} style={n > 0 && st.line}>
+                <Pressable accessibilityRole="button" accessibilityLabel={l.name} onPress={() => { setOpenRow(openRow === rowKey ? null : rowKey); setJustAdded(null); }} style={st.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.name}>{l.quantity > 1 ? `${l.quantity} × ` : ''}{l.name}</Text>
+                    <Muted>{[l.shop, dayTitle(new Date(`${l.day}T12:00:00`))].filter(Boolean).join(' · ')}</Muted>
+                  </View>
+                  <Text style={st.name}>{format(money(l.pricePence))}</Text>
+                </Pressable>
+                {openRow === rowKey ? (
+                  <View style={st.rowAction}>
+                    {justAdded === rowKey ? (
+                      <Text style={st.added}>✓ On your shopping list{onList ? ` (×${onList.quantity})` : ''}</Text>
+                    ) : (
+                      <Pressable accessibilityRole="button" style={st.addBtn} onPress={() => {
+                        update((s) => addListItem(s, { name: l.name, quantity: onList ? onList.quantity + 1 : 1, pence: l.unitPence, shop: l.shop }, now, new Date()));
+                        setJustAdded(rowKey);
+                      }}>
+                        <Text style={st.addBtnText}>{onList ? `Already on your list (×${onList.quantity}). Add one more` : 'Add to shopping list'}</Text>
+                      </Pressable>
+                    )}
+                    {!justAdded ? <Muted>At {format(money(l.unitPence))}{l.shop ? ` from ${l.shop}` : ''}, the price you paid.</Muted> : null}
+                  </View>
+                ) : null}
               </View>
-              <Text style={st.name}>{format(money(l.pricePence))}</Text>
-            </View>
-          ))}
+            );
+          })}
         </Card>
       )}
     </>
@@ -288,6 +312,10 @@ const st = StyleSheet.create({
   qtyText: { fontSize: 15, color: colours.text, minWidth: 26, textAlign: 'center' },
   pin: { fontSize: 15, padding: 4 },
   remove: { fontSize: 16, color: colours.muted, padding: 4 },
+  rowAction: { gap: 6, paddingBottom: 12 },
+  addBtn: { alignSelf: 'flex-start', backgroundColor: colours.accent, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
+  addBtnText: { color: 'white', fontWeight: '600', fontSize: 15 },
+  added: { color: colours.accent, fontWeight: '600', fontSize: 15 },
   link: { color: colours.accent, fontWeight: '600', fontSize: 15 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { fontSize: 28, color: colours.accent, paddingHorizontal: 12 },

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { withRule } from '@/domain/categoriser';
 import { deleteExpense, editExpense } from '@/domain/days';
+import { itemCategory, moveItem, receiptCategories } from '@/domain/itemMoves';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { CATEGORIES } from '@/domain/types';
@@ -22,6 +23,9 @@ export default function EditExpense() {
   const [isWork, setIsWork] = useState(e?.isWork ?? false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [movingItem, setMovingItem] = useState<string | null>(null);
+  const [showWhole, setShowWhole] = useState(false);
 
   if (!e) return <Screen><Muted>This purchase has been deleted.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
 
@@ -54,32 +58,88 @@ export default function EditExpense() {
           <Text style={[st.arrow, dayKey(when) >= dayKey(new Date()) && { opacity: 0.25 }]}>›</Text>
         </Pressable>
       </View>
-      <Label>Count this purchase as</Label>
-      <Muted>Moves the whole purchase to that category when you save. The app remembers it for this shop next time.</Muted>
-      <View style={st.chips}>
-        {CATEGORIES.map((c) => (
-          <Pressable key={c} onPress={() => setCategory(c)} style={[st.chip, category === c && st.chipOn]}>
-            <Text style={[st.chipText, category === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {e.items.length ? null : (
+        <>
+          <Label>Category</Label>
+          <View style={st.chips}>
+            {CATEGORIES.map((c) => (
+              <Pressable key={c} onPress={() => setCategory(c)} style={[st.chip, category === c && st.chipOn]}>
+                <Text style={[st.chipText, category === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
       <Card>
         <View style={st.dayRow}>
           <View style={{ flex: 1 }}><Title>Work expense</Title><Muted>Doesn’t count towards your limit</Muted></View>
           <Switch value={isWork} onValueChange={setIsWork} trackColor={{ true: colours.accent }} />
         </View>
       </Card>
-      {e.items.length ? (
-        <Card style={{ gap: 4 }}>
-          <Label>Items</Label>
-          {e.items.map((i) => (
-            <View key={i.id} style={st.itemRow}>
-              <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
-              <Text style={st.itemText}>{format(money(i.pricePence))}</Text>
-            </View>
-          ))}
-        </Card>
-      ) : null}
+      {e.items.length ? (() => {
+        const split = receiptCategories(e);
+        const active = split.some((c) => c.category === filter) ? filter : null;
+        const shown = active ? e.items.filter((i) => itemCategory(e, i.id) === active) : e.items;
+        return (
+          <Card style={{ gap: 8 }}>
+            <Title>{e.items.length} items</Title>
+            {split.length > 1 ? (
+              <View style={st.chips}>
+                {[{ category: null as string | null, pence: e.amountPence }, ...split].map((c) => {
+                  const on = active === c.category;
+                  return (
+                    <Pressable key={c.category ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: on }}
+                      onPress={() => setFilter(c.category)} style={[st.chip, on && st.chipOn]}>
+                      <Text style={[st.chipText, on && { color: 'white' }]}>
+                        {c.category ? `${categoryIcons[c.category] ?? '•'} ${c.category}` : 'All'} {format(money(c.pence))}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            <Muted>Tap an item to move it to another category.</Muted>
+            {shown.map((i) => {
+              const cat = itemCategory(e, i.id);
+              return (
+                <View key={i.id} style={st.itemBlock}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Move ${i.product ?? i.name}`} onPress={() => setMovingItem(movingItem === i.id ? null : i.id)} style={st.itemRow}>
+                    <View style={{ flexShrink: 1 }}>
+                      <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
+                      <Muted>{categoryIcons[cat] ?? '•'} {cat}</Muted>
+                    </View>
+                    <Text style={st.itemText}>{format(money(i.pricePence))}</Text>
+                  </Pressable>
+                  {movingItem === i.id ? (
+                    <View style={[st.chips, { paddingTop: 6 }]}>
+                      {CATEGORIES.map((c) => (
+                        <Pressable key={c} onPress={() => { update((s) => moveItem(s, e.id, i.id, c)); setMovingItem(null); }} style={[st.chip, cat === c && st.chipOn]}>
+                          <Text style={[st.chipText, cat === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+            <Pressable onPress={() => setShowWhole(!showWhole)}>
+              <Text style={st.link}>{showWhole ? 'Close' : `Move the whole purchase to… (now ${category ?? 'Other'})`}</Text>
+            </Pressable>
+            {showWhole ? (
+              <>
+                <Muted>Moves everything except items you moved yourself, when you save. Next time this shop goes there too.</Muted>
+                <View style={st.chips}>
+                  {CATEGORIES.map((c) => (
+                    <Pressable key={c} onPress={() => setCategory(c)} style={[st.chip, category === c && st.chipOn]}>
+                      <Text style={[st.chipText, category === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : null}
+          </Card>
+        );
+      })() : null}
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       <Button title="Save changes" onPress={save} />
       {confirmDelete ? (
@@ -105,6 +165,8 @@ const st = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
   chipOn: { backgroundColor: colours.accent, borderColor: colours.accent },
   chipText: { color: colours.text, fontSize: 14 },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  itemBlock: { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
+  link: { color: colours.accent, fontWeight: '600', fontSize: 14, paddingTop: 4 },
   itemText: { fontSize: 15, color: colours.text, flexShrink: 1 },
 });

@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { applyItemRules } from '@/domain/itemMoves';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -117,7 +118,7 @@ export default function AddScreen() {
     const expense = mode === 'receipt' && parsed?.items.length
       ? receiptExpense({ ...parsed, totalPence: pence, merchant: shopName, merchantRaw: where.trim() || parsed.merchantRaw }, when())
       : manualExpense({ what: what.trim() || (mode === 'till-screen' ? 'Card payment' : mode === 'receipt' ? 'Shopping' : ''), pricePence: pence, where, occurredAt: when(), source });
-    update((s) => ({ ...s, expenses: [...s.expenses, expense] }));
+    update((s) => ({ ...s, expenses: [...s.expenses, applyItemRules(expense, s.itemRules)] }));
     if (expense.items.some((i) => i.productKey)) void syncSharedPrices();
     router.back();
   }

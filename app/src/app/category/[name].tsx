@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
 import { expensesIn } from '@/domain/limit';
 import { format, money } from '@/domain/money';
@@ -37,13 +37,14 @@ export default function CategoryScreen() {
           <Label>Purchases</Label>
           <Card style={{ gap: 0, paddingVertical: 4 }}>
             {group.allocations.map((a, i) => (
-              <View key={`${a.expenseId}-${a.itemName ?? ''}-${i}`} style={[st.row, i > 0 && st.line]}>
+              <Pressable key={`${a.expenseId}-${a.itemName ?? ''}-${i}`} accessibilityRole="button" onPress={() => router.push(`/expense/${a.expenseId}`)} style={[st.row, i > 0 && st.line]}>
                 <View style={{ flex: 1 }}>
                   <Title>{a.itemName ?? a.merchant}</Title>
                   <Muted>{a.itemName ? `${a.merchant} · ` : ''}{dayTitle(new Date(a.occurredAt))}</Muted>
                 </View>
                 <Title>{format(money(a.pence))}</Title>
-              </View>
+                <Text style={st.chev}>›</Text>
+              </Pressable>
             ))}
           </Card>
         </>
@@ -55,5 +56,6 @@ export default function CategoryScreen() {
 const st = StyleSheet.create({
   total: { fontSize: 30, fontWeight: '700', color: colours.text },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, gap: 8 },
+  chev: { fontSize: 20, color: colours.muted },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
 });

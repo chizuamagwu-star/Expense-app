@@ -110,6 +110,8 @@ export type AppState = {
   bills: Bill[];
   /** The 10pm "Did you forget anything?" notification, turned on by the user. */
   reminderOn: boolean;
+  /** Categories the user gave single receipt items (by normalised name). Always beat the automatic guess. */
+  itemRules: Record<string, Category>;
 };
 
 export type Bill = {
@@ -127,7 +129,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false,
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {},
 });
 
 let counter = 0;
