@@ -2,14 +2,13 @@ import SwiftUI
 import SwiftData
 import ExpenseCore
 
-/// This month's total, a quick-add field, and expenses grouped by day.
+/// This month's limit, total, a quick-add field, and spending grouped by category.
 struct HomeView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Expense.occurredAt, order: .reverse) private var allExpenses: [Expense]
 
     @State private var quickAddText = ""
     @State private var errorMessage: String?
-    @State private var editing: Expense?
 
     private var month: Month { Month(containing: .now) }
     private var monthExpenses: [Expense] { allExpenses.filter { $0.month == month } }
@@ -45,22 +44,20 @@ struct HomeView: View {
                     }
                 }
 
-                ForEach(ExpenseSummary.groupedByDay(monthExpenses), id: \.day) { group in
-                    Section(group.day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Money.ukLocale))) {
-                        ForEach(group.expenses) { expense in
-                            Button { editing = expense } label: { ExpenseRow(expense: expense) }
-                                .tint(.primary)
-                        }
-                        .onDelete { offsets in
-                            for index in offsets { try? store.delete(group.expenses[index]) }
+                let groups = CategoryBreakdown.groups(for: monthExpenses)
+                if !groups.isEmpty {
+                    Section("By category") {
+                        ForEach(groups) { group in
+                            NavigationLink {
+                                CategoryDetailView(categoryName: group.name, month: month)
+                            } label: {
+                                CategoryRow(group: group)
+                            }
                         }
                     }
                 }
             }
             .navigationTitle(month.title())
-            .sheet(item: $editing) { expense in
-                EditExpenseView(expense: expense)
-            }
         }
     }
 
