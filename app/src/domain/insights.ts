@@ -1,0 +1,178 @@
+import { allocations, merchantName } from './breakdown';
+import { daysInMonth, dayKey, MONTH_NAMES, shiftDay } from './month';
+import { Category, Expense, OTHER } from './types';
+
+/** A period to look back over, London days, both ends included. */
+export type PeriodKind = 'week' | 'month' | 'quarter' | 'year' | 'custom';
+export type Period = { kind: PeriodKind; from: string; to: string };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+const parts = (day: string) => ({ y: Number(day.slice(0, 4)), m: Number(day.slice(5, 7)), d: Number(day.slice(8, 10)) });
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+
+/** The week (Monday to Sunday), month, 3 months (ending this month) or year that holds a day. */
+export function periodFor(kind: Exclude<PeriodKind, 'custom'>, day: string): Period {
+  const { y, m } = parts(day);
+  if (kind === 'week') {
+    const weekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+    const from = shiftDay(day, -weekday);
+    return { kind, from, to: shiftDay(from, 6) };
+  }
+  if (kind === 'month') return { kind, from: ymd(y, m, 1), to: ymd(y, m, daysInMonth({ year: y, month: m })) };
+  if (kind === 'quarter') {
+    const startM = m - 2 < 1 ? m + 10 : m - 2;
+    const startY = m - 2 < 1 ? y - 1 : y;
+    return { kind, from: ymd(startY, startM, 1), to: ymd(y, m, daysInMonth({ year: y, month: m })) };
+  }
+  return { kind, from: ymd(y, 1, 1), to: ymd(y, 12, 31) };
+}
+
+export function customPeriod(a: string, b: string): Period {
+  return a <= b ? { kind: 'custom', from: a, to: b } : { kind: 'custom', from: b, to: a };
+}
+
+/** The period n steps before (negative) or after (positive). A custom range moves by its own length. */
+export function shiftPeriod(p: Period, n: number): Period {
+  if (p.kind === 'custom') {
+    const len = daysBetween(p.from, p.to);
+    return { kind: 'custom', from: shiftDay(p.from, n * len), to: shiftDay(p.to, n * len) };
+  }
+  if (p.kind === 'week') return periodFor('week', shiftDay(p.from, 7 * n));
+  const step = p.kind === 'month' ? 1 : p.kind === 'quarter' ? 3 : 12;
+  const { y, m } = parts(p.to);
+  const total = y * 12 + (m - 1) + n * step;
+  return periodFor(p.kind, ymd(Math.floor(total / 12), (total % 12) + 1, 1));
+}
+
+/** "1 – 7 December", "December 2026", "October – December 2026", "2026", "2 Nov – 6 Dec 2026". */
+export function periodLabel(p: Period): string {
+  const a = parts(p.from), b = parts(p.to);
+  const mon = (m: number) => MONTH_NAMES[m - 1];
+  if (p.kind === 'month') return `${mon(a.m)} ${a.y}`;
+  if (p.kind === 'year') return `${a.y}`;
+  if (p.kind === 'quarter') return `${mon(a.m)}${a.y !== b.y ? ` ${a.y}` : ''} – ${mon(b.m)} ${b.y}`;
+  if (p.from === p.to) return `${a.d} ${mon(a.m)} ${a.y}`;
+  if (a.y === b.y && a.m === b.m) return `${a.d} – ${b.d} ${mon(b.m)}`;
+  const short = (m: number) => mon(m).slice(0, 3);
+  return `${a.d} ${short(a.m)}${a.y !== b.y ? ` ${a.y}` : ''} – ${b.d} ${short(b.m)} ${b.y}`;
+}
+
+const inPeriod = (e: Expense, p: Period) => { const d = dayKey(new Date(e.occurredAt)); return d >= p.from && d <= p.to; };
+
+export type ItemTotal = { key: string; name: string; count: number; pence: number };
+export type ShopTotal = { name: string; count: number; pence: number };
+export type Bar = { label: string; from: string; to: string; pence: number };
+export type Change = { category: Category; deltaPence: number };
+export type Insights = {
+  totalPence: number;
+  previousPence: number;
+  purchases: number;
+  categories: { category: Category; pence: number; share: number }[];
+  shops: ShopTotal[];
+  items: ItemTotal[];
+  bars: Bar[];
+  changes: Change[];
+};
+
+/** Bars over time: days for up to a month, weeks for up to about 4 months, months beyond that. */
+export function barsFor(p: Period, expenses: Expense[]): Bar[] {
+  const len = daysBetween(p.from, p.to);
+  const buckets: Bar[] = [];
+  if (len <= 31) {
+    for (let d = p.from; d <= p.to; d = shiftDay(d, 1)) buckets.push({ label: String(parts(d).d), from: d, to: d, pence: 0 });
+  } else if (len <= 120) {
+    for (let d = p.from; d <= p.to; d = shiftDay(d, 7)) {
+      const end = shiftDay(d, 6) < p.to ? shiftDay(d, 6) : p.to;
+      buckets.push({ label: `${parts(d).d} ${MONTH_NAMES[parts(d).m - 1].slice(0, 3)}`, from: d, to: end, pence: 0 });
+    }
+  } else {
+    let { y, m } = parts(p.from);
+    while (ymd(y, m, 1) <= p.to) {
+      const from = ymd(y, m, 1) < p.from ? p.from : ymd(y, m, 1);
+      const endOfMonth = ymd(y, m, daysInMonth({ year: y, month: m }));
+      buckets.push({ label: MONTH_NAMES[m - 1].slice(0, 3), from, to: endOfMonth < p.to ? endOfMonth : p.to, pence: 0 });
+      m += 1; if (m > 12) { m = 1; y += 1; }
+    }
+  }
+  for (const e of expenses) {
+    if (e.isWork) continue;
+    const d = dayKey(new Date(e.occurredAt));
+    const b = buckets.find((x) => d >= x.from && d <= x.to);
+    if (b) b.pence += e.amountPence;
+  }
+  return buckets;
+}
+
+/** Everything bought as items (from receipts and typed purchases) in a period, optionally in one category. */
+export function itemsIn(expenses: Expense[], p: Period, category?: Category | null): ItemTotal[] {
+  const by = new Map<string, ItemTotal>();
+  for (const e of expenses) {
+    if (e.isWork || !inPeriod(e, p)) continue;
+    for (const i of e.items) {
+      const cat = i.category ?? e.category ?? OTHER;
+      if (category && cat !== category) continue;
+      if (i.pricePence < 0) continue; // discounts aren't things you bought; lines typed without a price still count
+      const key = i.productKey || i.normalisedName || i.name.toLowerCase();
+      const row = by.get(key) ?? { key, name: i.product ?? i.name, count: 0, pence: 0 };
+      row.count += Math.max(i.quantity, 1);
+      row.pence += i.pricePence;
+      by.set(key, row);
+    }
+  }
+  return [...by.values()];
+}
+
+export const byCount = (a: ItemTotal, b: ItemTotal) => b.count - a.count || b.pence - a.pence || a.name.localeCompare(b.name);
+export const byPence = (a: ItemTotal, b: ItemTotal) => b.pence - a.pence || b.count - a.count || a.name.localeCompare(b.name);
+
+function categoryTotals(expenses: Expense[], p: Period): Map<Category, number> {
+  const by = new Map<Category, number>();
+  for (const e of expenses) {
+    if (e.isWork || !inPeriod(e, p)) continue;
+    for (const a of allocations(e)) by.set(a.category, (by.get(a.category) ?? 0) + a.pence);
+  }
+  return by;
+}
+
+/** Purchases at one shop in a period, newest first. */
+export function purchasesAt(expenses: Expense[], p: Period, shop: string): Expense[] {
+  return expenses.filter((e) => !e.isWork && inPeriod(e, p) && merchantName(e) === shop).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+}
+
+/** The first-glance summary for a period. Work expenses are left out; refunds come off. */
+export function insights(expenses: Expense[], p: Period): Insights {
+  const mine = expenses.filter((e) => !e.isWork && inPeriod(e, p));
+  const totalPence = mine.reduce((t, e) => t + e.amountPence, 0);
+  const prev = shiftPeriod(p, -1);
+  const previousPence = expenses.filter((e) => !e.isWork && inPeriod(e, prev)).reduce((t, e) => t + e.amountPence, 0);
+  const now = categoryTotals(expenses, p);
+  const before = categoryTotals(expenses, prev);
+  const positive = [...now.values()].filter((v) => v > 0).reduce((t, v) => t + v, 0);
+  const categories = [...now.entries()].filter(([, v]) => v > 0)
+    .map(([category, pence]) => ({ category, pence, share: positive ? pence / positive : 0 }))
+    .sort((a, b) => b.pence - a.pence || a.category.localeCompare(b.category));
+  const shopMap = new Map<string, ShopTotal>();
+  for (const e of mine) {
+    const name = merchantName(e);
+    const s = shopMap.get(name) ?? { name, count: 0, pence: 0 };
+    s.count += 1; s.pence += e.amountPence;
+    shopMap.set(name, s);
+  }
+  const shops = [...shopMap.values()].sort((a, b) => b.pence - a.pence || a.name.localeCompare(b.name));
+  const changes = [...new Set([...now.keys(), ...before.keys()])]
+    .map((category) => ({ category, deltaPence: (now.get(category) ?? 0) - (before.get(category) ?? 0) }))
+    .filter((c) => Math.abs(c.deltaPence) >= 500 && previousPence > 0)
+    .sort((a, b) => Math.abs(b.deltaPence) - Math.abs(a.deltaPence))
+    .slice(0, 2);
+  return { totalPence, previousPence, purchases: mine.length, categories, shops, items: itemsIn(expenses, p).sort(byCount), bars: barsFor(p, expenses), changes };
+}
+
+/** Where the Monday 9am notification opens. */
+export const LAST_WEEK_URL = '/insights?week=last';
+
+/** The period Insights opens on: this week, or last week when opened from the Monday notification. */
+export function startPeriod(day: string, week?: string | string[]): Period {
+  const p = periodFor('week', day);
+  return week === 'last' ? shiftPeriod(p, -1) : p;
+}

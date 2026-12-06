@@ -1,5 +1,6 @@
 import { allocations } from './breakdown';
-import { AppState, Category, Expense, OTHER } from './types';
+import { displayName, normaliseItemName } from './grocery';
+import { AppState, Category, Expense, LineItem, newId, OTHER } from './types';
 
 /** The category a receipt line counts under: its own, or the purchase's. */
 export const itemCategory = (e: Expense, itemId: string): Category => {
@@ -34,4 +35,34 @@ export function moveItem(state: AppState, expenseId: string, itemId: string, cat
 export function applyItemRules(e: Expense, rules: Record<string, Category> | undefined): Expense {
   if (!rules || !e.items.some((i) => rules[i.normalisedName])) return e;
   return { ...e, items: e.items.map((i) => (rules[i.normalisedName] ? { ...i, category: rules[i.normalisedName] } : i)) };
+}
+
+export type BoughtLine = { name: string; quantity: number; pricePence: number | null };
+
+/**
+ * Adds what you bought to a purchase that came in as a total only (a card tap, TfL).
+ * The total never changes. Lines follow the purchase's category until you move one.
+ * Returns the state unchanged if the name is blank or the price would take the lines past the total.
+ */
+export function addBoughtItem(state: AppState, expenseId: string, line: BoughtLine): AppState {
+  const e = state.expenses.find((x) => x.id === expenseId);
+  const name = line.name.trim().replace(/\s+/g, ' ');
+  if (!e || !name || line.quantity < 1) return state;
+  const pence = Math.max(0, line.pricePence ?? 0);
+  const listed = e.items.reduce((t, i) => t + Math.max(0, i.pricePence), 0);
+  if (e.amountPence > 0 && listed + pence > e.amountPence) return state;
+  const key = normaliseItemName(name);
+  const item: LineItem = {
+    id: newId(), name: displayName(name), normalisedName: key, pricePence: pence, quantity: Math.round(line.quantity),
+    category: state.itemRules?.[key] ?? null,
+  };
+  return { ...state, expenses: state.expenses.map((x) => (x.id === expenseId ? { ...x, items: [...x.items, item] } : x)) };
+}
+
+/** How much of the total the listed lines don't cover yet. */
+export const leftToList = (e: Expense): number => e.amountPence - e.items.reduce((t, i) => t + Math.max(0, i.pricePence), 0);
+
+/** Takes one line you added back off. */
+export function removeBoughtItem(state: AppState, expenseId: string, itemId: string): AppState {
+  return { ...state, expenses: state.expenses.map((x) => (x.id === expenseId ? { ...x, items: x.items.filter((i) => i.id !== itemId) } : x)) };
 }

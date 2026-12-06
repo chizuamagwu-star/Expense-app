@@ -57,7 +57,7 @@ export async function turnOffReminder(): Promise<void> {
   await clearBadge();
 }
 
-/** The server sends at 10pm to every saved browser, so there is nothing to schedule here. */
+/** The server sends at 10pm and on Monday at 9am to every saved browser, so there is nothing to schedule here. */
 export async function syncReminders(_state: AppState): Promise<void> {}
 
 export async function clearBadge(): Promise<void> {
@@ -67,3 +67,6 @@ export async function clearBadge(): Promise<void> {
     (await reg?.getNotifications())?.forEach((n) => n.close());
   } catch { /* nothing to clear */ }
 }
+
+/** On the website the service worker opens the right page itself. */
+export function onNotificationTap(_open: (url: string) => void): () => void { return () => undefined; }

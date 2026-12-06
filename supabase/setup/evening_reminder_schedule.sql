@@ -38,7 +38,7 @@ revoke all on function public.reminder_public_key() from public;
 grant execute on function public.reminder_public_key() to anon;
 
 -- 21:00 and 22:00 UTC; the function only sends when it is 10pm in London (GMT in winter, BST in summer).
-select cron.schedule('evening-reminder', '0 21,22 * * *', $$
+select cron.schedule('evening-reminder', '0 8,9,21,22 * * *', $$
   select net.http_post(
     url := 'https://dmnkxyzglsgfulmgtuly.supabase.co/functions/v1/evening-reminder',
     headers := jsonb_build_object('Content-Type', 'application/json',

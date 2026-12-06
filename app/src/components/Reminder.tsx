@@ -1,9 +1,10 @@
+import { Href, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { checkInDue } from '@/domain/checkIn';
 import { Card, Muted, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
-import { clearBadge, needsHomeScreen, ReminderResult, syncReminders, turnOffReminder, turnOnReminder } from '@/services/reminders';
+import { clearBadge, needsHomeScreen, onNotificationTap, ReminderResult, syncReminders, turnOffReminder, turnOnReminder } from '@/services/reminders';
 import { getState, update, useAppState } from '@/state/store';
 
 const reasons: Record<Exclude<ReminderResult, { ok: true }>['reason'], string> = {
@@ -32,6 +33,7 @@ export function useReminderSync() {
   const answered = Object.keys(state.checkIns).length;
   useEffect(() => { void syncReminders(getState()); }, [answered, state.reminderOn]);
   useEffect(() => { if (!due) void clearBadge(); }, [due?.day]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onNotificationTap((url) => router.push(url as Href)), []);
 }
 
 /** A one-tap "Remind me at 10pm" link for the check-in card. Hidden once it's on. */
@@ -57,10 +59,10 @@ export function ReminderSwitch() {
     <Card style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Title>10pm reminder</Title>
-          <Muted>“Did you forget anything today?” A notification at 10pm and a 1 on the app icon until you answer.</Muted>
+          <Title>Reminders</Title>
+          <Muted>“Did you forget anything today?” at 10pm, with a 1 on the app icon until you answer. And “Your week is ready” every Monday at 9am.</Muted>
         </View>
-        <Switch value={state.reminderOn} trackColor={{ true: colours.accent }} accessibilityLabel="10pm reminder"
+        <Switch value={state.reminderOn} trackColor={{ true: colours.accent }} accessibilityLabel="Reminders"
           onValueChange={async (v) => setNote(await setReminder(v))} />
       </View>
       {note ? <Muted>{note}</Muted> : null}

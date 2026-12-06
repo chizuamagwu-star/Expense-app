@@ -12,6 +12,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: colours.accent, headerTitleStyle: { color: colours.text } }}>
       <Tabs.Screen name="index" options={{ title: 'Spending', tabBarIcon: icon('📊') }} />
+      <Tabs.Screen name="insights" options={{ title: 'Insights', tabBarIcon: icon('📈') }} />
       <Tabs.Screen name="groceries" options={{ title: 'Groceries', tabBarIcon: icon('🛒') }} />
       <Tabs.Screen name="limit" options={{ title: 'Limit', tabBarIcon: icon('🎯') }} />
     </Tabs>

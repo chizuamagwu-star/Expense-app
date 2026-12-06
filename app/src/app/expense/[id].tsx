@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { withRule } from '@/domain/categoriser';
 import { deleteExpense, editExpense } from '@/domain/days';
-import { itemCategory, moveItem, receiptCategories } from '@/domain/itemMoves';
+import { itemCategory, moveItem, receiptCategories, removeBoughtItem } from '@/domain/itemMoves';
+import { AddBought } from '@/components/AddBought';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { CATEGORIES } from '@/domain/types';
@@ -98,7 +99,7 @@ export default function EditExpense() {
                 })}
               </View>
             ) : null}
-            <Muted>Tap an item to move it to another category.</Muted>
+            <Muted>Tap an item to move it to another category or remove it.</Muted>
             {shown.map((i) => {
               const cat = itemCategory(e, i.id);
               return (
@@ -108,7 +109,7 @@ export default function EditExpense() {
                       <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
                       <Muted>{categoryIcons[cat] ?? '•'} {cat}</Muted>
                     </View>
-                    <Text style={st.itemText}>{format(money(i.pricePence))}</Text>
+                    <Text style={st.itemText}>{i.pricePence === 0 ? 'no price' : format(money(i.pricePence))}</Text>
                   </Pressable>
                   {movingItem === i.id ? (
                     <View style={[st.chips, { paddingTop: 6 }]}>
@@ -117,6 +118,9 @@ export default function EditExpense() {
                           <Text style={[st.chipText, cat === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
                         </Pressable>
                       ))}
+                      <Pressable accessibilityRole="button" onPress={() => { update((s) => removeBoughtItem(s, e.id, i.id)); setMovingItem(null); }} style={st.chip}>
+                        <Text style={[st.chipText, { color: colours.danger }]}>Remove item</Text>
+                      </Pressable>
                     </View>
                   ) : null}
                 </View>
@@ -140,6 +144,7 @@ export default function EditExpense() {
           </Card>
         );
       })() : null}
+      <AddBought e={e} />
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       <Button title="Save changes" onPress={save} />
       {confirmDelete ? (
