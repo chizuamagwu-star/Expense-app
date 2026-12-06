@@ -5,6 +5,7 @@ import { addForgotten, addTypedForgotten, answerCheckIn, CHECK_IN_OPTIONS, check
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayTitle } from '@/domain/month';
 import { Button, Card, Muted, Title } from '@/components/ui';
+import { ReminderPrompt } from '@/components/Reminder';
 import { colours } from '@/components/theme';
 import { getState, update, useAppState } from '@/state/store';
 
@@ -87,6 +88,7 @@ export function CheckInCard() {
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       {option ? <Button title={`Add to ${ask.when}`} onPress={save} disabled={option === 'other' ? !typed.trim() : !pence} /> : null}
       <Button title={added.length ? 'That’s everything' : 'No, all done'} kind="plain" onPress={done} />
+      <ReminderPrompt />
     </Card>
   );
 }

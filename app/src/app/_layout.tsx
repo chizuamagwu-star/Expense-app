@@ -3,10 +3,12 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { colours } from '@/components/theme';
 import { syncSharedPrices, syncSharedTotals } from '@/services/sharedServer';
+import { useReminderSync } from '@/components/Reminder';
 
 export default function RootLayout() {
   // Share rounded monthly totals and recent item prices (if sharing is on) each time the app opens.
   useEffect(() => { void syncSharedTotals().then(() => syncSharedPrices()); }, []);
+  useReminderSync();
   return (
     <>
       <StatusBar style="dark" />

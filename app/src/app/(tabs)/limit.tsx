@@ -1,4 +1,5 @@
 import { SharingSwitch } from '@/components/SharingSwitch';
+import { ReminderSwitch } from '@/components/Reminder';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { limitStatus, limitTone, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
@@ -42,7 +43,8 @@ export default function LimitScreen() {
       <Field label={budget ? 'Change your monthly limit' : 'Set a monthly limit'} placeholder="e.g. 1200" keyboardType="decimal-pad" value={text} onChangeText={setText} onSubmitEditing={save} />
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       <Button title="Save limit" onPress={save} />
-      <Muted>Your spending turns amber at 60% and red at 85%. You’ll see a pop-up at 85% and when you reach it, and a line under your spending. Nothing is sent to your phone. Work expenses don’t count, and refunds come off.</Muted>
+      <Muted>Your spending turns amber at 60% and red at 85%. You’ll see a pop-up at 85% and when you reach it, and a line under your spending. Limit warnings never come as notifications. Work expenses don’t count, and refunds come off.</Muted>
+      <ReminderSwitch />
       <SharingSwitch value={state.profile.shareTotals} city={state.profile.city}
         onChange={(v) => update((s) => ({ ...s, profile: { ...s.profile, shareTotals: v } }))} />
       {state.expenses.length === 0 ? <Button kind="plain" title="Fill with sample data to try it out" onPress={() => update((s) => ({ ...demoState(), profile: s.profile }))} /> : null}

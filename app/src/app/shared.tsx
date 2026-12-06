@@ -32,6 +32,7 @@ export default function WhatsShared() {
         <Muted>Your phone sends a random code instead of who you are, and the code changes every month.</Muted>
         <Muted>Averages only appear once 20 students in a city have shared that month. A shop’s price only appears once 3 different people reported it in the last 30 days.</Muted>
         <Muted>You can turn this off any time on the Limit tab. Your own spending stays on your phone either way.</Muted>
+        <Muted>If you turn on the 10pm reminder on the website, your browser’s notification address is kept so the reminder can reach you. Nothing else is attached to it, and turning the reminder off deletes it. In the phone app the reminder is set on your phone and nothing is sent.</Muted>
       </Card>
     </Screen>
   );

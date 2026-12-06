@@ -1,4 +1,4 @@
-import { addBill, addDueBills, addForgotten, addTypedForgotten, answerCheckIn, checkInDue, nextDueDay, usualFor } from '@/domain/checkIn';
+import { addBill, eveningOf, upcomingReminders, addDueBills, addForgotten, addTypedForgotten, answerCheckIn, checkInDue, nextDueDay, usualFor } from '@/domain/checkIn';
 import { emptyState, expense } from '../test-support/helpers';
 import { AppState } from '@/domain/types';
 
@@ -58,4 +58,13 @@ test('regular bills add themselves on their day, once, starting from the next du
   // a bill due today is added straight away
   const rent = addBill(user(), { name: 'Rent', amountPence: 80000, dayOfMonth: 6, category: 'Bills' }, new Date('2026-12-06T10:00:00Z'));
   expect(rent.expenses).toHaveLength(1);
+});
+
+test('10pm reminders: next three unanswered evenings, London time all year', () => {
+  expect(eveningOf('2026-12-06').toISOString()).toBe('2026-12-06T22:00:00.000Z');
+  expect(eveningOf('2027-06-10').toISOString()).toBe('2027-06-10T21:00:00.000Z');
+  const s = answerCheckIn(user(), '2026-12-07');
+  expect(upcomingReminders(s, new Date('2026-12-06T20:00:00Z')).map((d) => d.toISOString().slice(0, 10)))
+    .toEqual(['2026-12-06', '2026-12-08', '2026-12-09']);
+  expect(upcomingReminders(s, new Date('2026-12-06T22:30:00Z'))[0].toISOString().slice(0, 10)).toBe('2026-12-08');
 });

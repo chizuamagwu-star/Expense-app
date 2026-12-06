@@ -39,7 +39,8 @@
           "photosPermission": "Lets you pick a photo of a receipt to read your purchases.",
           "cameraPermission": "Lets you photograph receipts, till screens and items."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "scheme": "expenseapp",
     "experiments": {

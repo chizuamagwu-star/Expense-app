@@ -133,3 +133,24 @@ export function addTypedForgotten(state: AppState, day: string, text: string): {
   const e = manualExpense({ what: shop ? '' : q.description, pricePence: q.pence, where: shop, occurredAt: new Date(`${day}T12:00:00Z`), isWork: q.isWork }, state.rules);
   return { state: answerCheckIn({ ...state, expenses: [...state.expenses, e] }, day), error: null };
 }
+
+/** 10pm London on a "2026-12-06" day, as a moment (works through summer time). */
+export function eveningOf(day: string): Date {
+  for (const utcHour of [22, 21]) {
+    const d = new Date(`${day}T${utcHour}:00:00Z`);
+    if (ukHour(d) === EVENING_HOUR && dayKey(d) === day) return d;
+  }
+  return new Date(`${day}T22:00:00Z`);
+}
+
+/** The next few 10pm reminders still worth sending: in the future and for days not yet answered. */
+export function upcomingReminders(state: AppState, now: Date, count = 3): Date[] {
+  const out: Date[] = [];
+  let day = dayKey(now);
+  for (let i = 0; out.length < count && i < count + 3; i++) {
+    const at = eveningOf(day);
+    if (at > now && !state.checkIns[day]) out.push(at);
+    const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); day = d.toISOString().slice(0, 10);
+  }
+  return out;
+}

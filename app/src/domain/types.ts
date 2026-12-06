@@ -108,6 +108,8 @@ export type AppState = {
   checkInUsual: Record<string, { merchant: string; pence: number }>;
   /** Regular bills that add themselves on their day each month. */
   bills: Bill[];
+  /** The 10pm "Did you forget anything?" notification, turned on by the user. */
+  reminderOn: boolean;
 };
 
 export type Bill = {
@@ -125,7 +127,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [],
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false,
 });
 
 let counter = 0;

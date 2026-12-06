@@ -75,6 +75,24 @@ do $$ begin
   end if;
 end $$;
 
+-- Website reminders: the app can save a push address but never read the list back; bad addresses refused.
+do $$ begin
+  perform save_push('https://push.example/abc', repeat('k', 40), repeat('a', 16));
+  perform save_push('https://push.example/abc', repeat('j', 40), repeat('a', 16));
+  perform save_push('https://push.example/def', repeat('k', 40), repeat('a', 16));
+  perform delete_push('https://push.example/def');
+  begin
+    perform 1 from push_subscriptions limit 1;
+    raise exception 'FAIL: push addresses readable by app';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform save_push('http://evil/x', repeat('k', 40), repeat('a', 16));
+    raise exception 'FAIL: non-https push address accepted';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- The app can't read raw rows or call the photo counter.
 do $$ begin
   begin
@@ -90,6 +108,11 @@ do $$ begin
 end $$;
 
 reset role;
+do $$ begin
+  if (select string_agg(endpoint || ':' || left(p256dh, 1), ',') from push_subscriptions) <> 'https://push.example/abc:j' then
+    raise exception 'FAIL: push saves %', (select string_agg(endpoint, ',') from push_subscriptions);
+  end if;
+end $$;
 -- The photo counter stops at the daily cap, and the server (service_role) can use it.
 delete from photo_reads;
 set role service_role;
