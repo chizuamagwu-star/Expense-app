@@ -1,0 +1,86 @@
+export const CATEGORIES = [
+  'Groceries', 'Eating out', 'Transport', 'Travel', 'Bills',
+  'Shopping', 'Entertainment', 'Health', 'Personal care', 'Other',
+] as const;
+export type Category = string;
+export const OTHER = 'Other';
+
+/** How a purchase got into the app. */
+export type Source = 'manual' | 'receipt' | 'till-screen' | 'item-photo' | 'shortcut' | 'notification';
+export type Status = 'auto' | 'needsReview' | 'confirmed';
+
+/** One line from a receipt, or the single item from an item photo. */
+export type LineItem = {
+  id: string;
+  name: string;
+  normalisedName: string;
+  /** Total for the line (quantity × unit price). Discounts are negative lines. */
+  pricePence: number;
+  quantity: number;
+  category: Category | null;
+};
+
+export type Expense = {
+  id: string;
+  amountPence: number; // negative for refunds
+  currency: string;
+  occurredAt: string; // ISO 8601
+  /** Tidy shop name, e.g. "Tesco". */
+  merchant: string | null;
+  /** What the source said, e.g. "TESCO STORES 3021". Never edited. */
+  merchantRaw: string;
+  category: Category | null;
+  isWork: boolean;
+  status: Status;
+  confidence: number;
+  note: string | null;
+  source: Source;
+  items: LineItem[];
+  createdAt: string;
+};
+
+/** Learned from the user's corrections. Always beats automatic guesses. */
+export type MerchantRule = { merchant: string; category: Category; isWork: boolean };
+
+/** Monthly limit. category null = the overall limit. */
+export type Budget = {
+  monthKey: string;
+  category: Category | null;
+  limitPence: number;
+  currency: string;
+  alert80Sent: boolean;
+  alert100Sent: boolean;
+  alertPaceSent: boolean;
+};
+
+export type GrocerySource = 'manual' | 'voice' | 'receipt' | 'staple';
+
+export type GroceryItem = {
+  id: string;
+  name: string;
+  normalisedName: string;
+  quantity: number;
+  source: GrocerySource;
+  isTicked: boolean;
+  /** "2026-12" for a list item; null for a staple. */
+  monthKey: string | null;
+  isStaple: boolean;
+  addedAt: string;
+  sortOrder: number;
+};
+
+export type AppState = {
+  version: 1;
+  expenses: Expense[];
+  rules: MerchantRule[];
+  budgets: Budget[];
+  groceries: GroceryItem[];
+};
+
+export const emptyState = (): AppState => ({ version: 1, expenses: [], rules: [], budgets: [], groceries: [] });
+
+let counter = 0;
+export function newId(): string {
+  counter += 1;
+  return `${Date.now().toString(36)}-${counter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}

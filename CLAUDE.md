@@ -2,6 +2,15 @@
 
 Guidance for Claude Code working in this repository. Read this first, then `docs/BUILD_BRIEF.md` for the current slice.
 
+## Stack change (2026-12-06)
+
+The owner chose one app for iPhone and Android. The app is now Expo (React Native, TypeScript) in `app/`:
+logic in `app/src/domain` with Jest tests in `app/__tests__`, screens in `app/src/app` (Expo Router).
+Run `cd app && npm test && npx tsc --noEmit && npx eslint .` before saying a task is done; these run on Linux, no Mac needed.
+`app/scripts/web-preview.sh` builds the browser preview. The Swift code (`ExpenseCore/`, `AppSources/`) is kept as the
+reference it was ported from. The money, privacy, UK English and "user rules beat AI" rules below still apply.
+Apple Pay capture and Siri need a native module and a paid Apple account later.
+
 ## What we are building
 
 A near-zero-effort expense app for UK iPhone users. Expenses are captured automatically at the moment of payment, so nobody has to snap receipts or type amounts.

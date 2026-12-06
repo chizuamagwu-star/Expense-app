@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+dist-preview/
+expo-env.d.ts
+.metro-health-check*
+
+# generated native folders
+/ios
+/android
+.kotlin/
+
+# secrets and local settings
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local
+.claude/settings.local.json
+
+# misc
+*.orig.*
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,53 @@
+import { dueAlerts, limitStatus, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
+import { money } from '@/domain/money';
+import { emptyState, expense } from '../test-support/helpers';
+
+const dec = { year: 2026, month: 12 };
+const day = (d: number) => new Date(`2026-12-${String(d).padStart(2, '0')}T12:00:00Z`);
+
+test('works out what is left and a safe daily amount', () => {
+  const s = limitStatus(money(150000), money(60000), dec, day(11));
+  expect(s.left.pence).toBe(90000);
+  expect(s.daysLeft).toBe(21);
+  expect(s.safePerDay.pence).toBe(4285);
+  expect(s.projected.pence).toBe(Math.floor((60000 * 31) / 11));
+  expect(s.onCourseToGoOver).toBe(true);
+});
+test('leaves out work expenses and counts refunds', () => {
+  const ex = [
+    expense({ amountPence: 5000, occurredAt: day(2).toISOString() }),
+    expense({ amountPence: 9000, occurredAt: day(3).toISOString(), isWork: true }),
+    expense({ amountPence: -1000, occurredAt: day(4).toISOString() }),
+    expense({ amountPence: 7000, occurredAt: '2026-11-30T12:00:00Z' }),
+  ];
+  expect(spentIn(ex, dec).pence).toBe(4000);
+});
+test('a limit carries into the next month', () => {
+  const s = setOverallLimit(emptyState(), { year: 2026, month: 11 }, 100000, new Date('2026-11-02T12:00:00Z'));
+  expect(overallBudget(s.budgets, dec)?.limitPence).toBe(100000);
+});
+test('80% then 100% alerts fire once each', () => {
+  let s = setOverallLimit(emptyState(), dec, 10000, day(1));
+  s = { ...s, expenses: [expense({ amountPence: 8500, occurredAt: day(2).toISOString() })] };
+  let r = dueAlerts(s, day(26));
+  expect(r.alerts.map((a) => a.kind)).toEqual(['reached80']);
+  expect(r.alerts[0].body).toContain('£85.00 of £100.00');
+  r = dueAlerts(r.state, day(26));
+  expect(r.alerts).toEqual([]);
+  s = { ...r.state, expenses: [...r.state.expenses, expense({ amountPence: 2000, occurredAt: day(26).toISOString() })] };
+  r = dueAlerts(s, day(27));
+  expect(r.alerts.map((a) => a.kind)).toEqual(['reached100']);
+});
+test('pace warning only mid-month', () => {
+  let s = setOverallLimit(emptyState(), dec, 10000, day(1));
+  s = { ...s, expenses: [expense({ amountPence: 4000, occurredAt: day(1).toISOString() })] };
+  expect(dueAlerts(s, day(3)).alerts).toEqual([]);
+  expect(dueAlerts(s, day(10)).alerts.map((a) => a.kind)).toEqual(['onPace']);
+});
+test('raising the limit re-arms alerts', () => {
+  let s = setOverallLimit(emptyState(), dec, 10000, day(1));
+  s = { ...s, expenses: [expense({ amountPence: 8500, occurredAt: day(2).toISOString() })] };
+  s = dueAlerts(s, day(26)).state;
+  s = setOverallLimit(s, dec, 20000, day(26));
+  expect(overallBudget(s.budgets, dec)?.alert80Sent).toBe(false);
+});

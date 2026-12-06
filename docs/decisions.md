@@ -16,3 +16,7 @@ Newest first. Record anything where Apple's APIs or the plan turned out differen
 | 2026-12-05 | `Budget.category == nil` means the overall monthly limit. | One model covers the overall limit and per-category limits. |
 | 2026-12-05 | Month boundaries use London time (`Calendar.uk`). | A purchase at 00:30 on 1 June BST belongs to June, not May. |
 | 2026-12-05 | Added `receipt` to `CaptureSource`, and `GroceryItem` and `ReceiptLine` models in slice 1. | Grocery list, Siri and price comparison need them, and adding models now avoids a migration later. |
+
+## 2026-12-06: One app for iPhone and Android (Expo)
+
+Chizu wants the app to work beyond iPhone and to support manual capture (photo of a receipt, till screen or item, or typed item, price and shop). We rebuilt in Expo SDK 58 (React Native) in `app/`, porting the Swift logic and tests. Spending is now grouped by category, and receipt lines with their own category (medicine, toiletries) are counted in that category rather than the shop's. Reading photos automatically needs an AI vision service behind a small server, since an API key can't ship inside the app; until then the photo flows ask the user to type the amount. Price suggestions come from the user's own history for now; other shoppers' prices need the shared backend.
