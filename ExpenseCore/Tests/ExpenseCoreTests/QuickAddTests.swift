@@ -73,12 +73,16 @@ struct QuickAddParserTests {
 @Suite("Expense store")
 @MainActor
 struct ExpenseStoreTests {
+    // Keep the container alive: a ModelContext does not retain its container,
+    // and using the context after the container is freed crashes.
+    let container: ModelContainer
     let context: ModelContext
     let store: ExpenseStore
     let now = ISO8601DateFormatter().date(from: "2026-12-05T12:00:00Z")!
 
     init() throws {
-        context = try ExpenseSchema.inMemoryContainer().mainContext
+        container = try ExpenseSchema.inMemoryContainer()
+        context = container.mainContext
         store = ExpenseStore(context: context)
     }
 

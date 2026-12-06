@@ -29,17 +29,16 @@ FinanceKit is the source of truth. Shortcuts captures are fast but provisional, 
 ## Project layout
 
 ```
-ExpenseCore/    Swift package with the Domain layer: Money, SwiftData models, pure logic, and its tests.
-                Run with `cd ExpenseCore && swift test` on a Mac. The app target depends on it as a local package.
-ExpenseApp/     The Xcode project (created by hand in Xcode, see README)
-App/            App entry, root navigation
-Features/       One folder per feature (Capture, Review, Summary, Limit, Groceries, Receipts, Prices, Onboarding, Settings)
-Domain/         SwiftData models, matching, categorisation, money types
-Sources/        FinanceKitSource, MockFinanceSource, ShortcutCapture (LogExpenseIntent)
-Intents/        App Intents and App Shortcuts (LogExpenseIntent, AddGroceryItemIntent, ShowGroceryListIntent)
-Widgets/        Limit and grocery widgets
-Extensions/     FinanceKit background delivery extension
-Tests/          Unit tests mirroring Domain/ and Sources/
+project.yml     XcodeGen spec. The .xcodeproj is generated, never committed.
+ExpenseCore/    Swift package = the Domain layer: Money, SwiftData models, matching, categorisation,
+                parsing and all pure logic. Tests in ExpenseCore/Tests. The app depends on it locally.
+AppSources/
+  App/          App entry, root navigation
+  Features/     One folder per feature (Home, Capture, Review, Summary, Limit, Groceries, Receipts, Prices, Onboarding, Settings)
+  Sources/      FinanceKitSource, MockFinanceSource
+  Intents/      App Intents and App Shortcuts (LogExpenseIntent, AddGroceryItemIntent, ShowGroceryListIntent)
+Widgets/        Widget extension (limit, groceries), added when needed
+Extensions/     FinanceKit background delivery extension, added when needed
 docs/           BUILD_BRIEF.md, decisions log
 ```
 
@@ -63,8 +62,11 @@ docs/           BUILD_BRIEF.md, decisions log
 ```
 # Build and test (replace scheme and device as needed)
 cd ExpenseCore && swift test          # Domain tests, fast, no simulator
-xcodebuild -scheme ExpenseApp -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodegen generate                     # creates ExpenseApp.xcodeproj from project.yml
+xcodebuild -project ExpenseApp.xcodeproj -scheme ExpenseApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
+
+The owner has no Mac. GitHub Actions (`.github/workflows/ci.yml`, macOS 26 runner) is the test loop: push a branch, open a PR, and read the check results.
 
 FinanceKit, Wallet and Shortcuts automations only work on a real iPhone. Run those from Xcode on a device and describe what to check by hand.
 
