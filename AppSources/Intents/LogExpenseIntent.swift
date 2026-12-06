@@ -27,10 +27,16 @@ struct LogExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let store = ExpenseStore(context: AppDataStore.container.mainContext)
+        let context = AppDataStore.container.mainContext
+        let store = ExpenseStore(context: context)
         do {
             let expense = try store.addFromShortcut(merchant: merchant, amountText: amount, cardName: card)
-            return .result(dialog: "Logged \(expense.amount.formatted()).")
+            let guess = try await Categoriser.live(context: context).categorise(expense, rawMerchant: merchant)
+            let name = expense.merchant?.canonicalName ?? merchant
+            if guess.confidence < Categoriser.reviewThreshold {
+                return .result(dialog: "Logged \(expense.amount.formatted()) at \(name). Check its category when you have a moment.")
+            }
+            return .result(dialog: "Logged \(expense.amount.formatted()) at \(name) under \(guess.categoryName).")
         } catch ShortcutCaptureError.unreadableAmount {
             throw LogExpenseError.unreadableAmount
         }

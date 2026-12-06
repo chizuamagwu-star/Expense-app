@@ -62,9 +62,13 @@ struct HomeView: View {
 
     private func add() {
         do {
-            try store.addManual(quickAddText)
+            let expense = try store.addManual(quickAddText)
+            let description = expense.note ?? ""
             quickAddText = ""
             errorMessage = nil
+            if !description.isEmpty {
+                Task { try? await Categoriser.live(context: context).categorise(expense, rawMerchant: description) }
+            }
         } catch QuickAddParser.ParseError.noAmount {
             errorMessage = "Add an amount, like £4.50."
         } catch QuickAddParser.ParseError.moreThanOneAmount {
@@ -143,14 +147,19 @@ struct EditExpenseView: View {
     private func save() {
         let sign = expense.amount.isNegative ? -1 : 1
         let pence = QuickAddParser.parseAmount(amountText).map { $0 * sign }
+        let categoryChanged = category != nil && category?.persistentModelID != expense.category?.persistentModelID
+        let workChanged = isWork != expense.isWork
         try? ExpenseStore(context: context).update(
             expense,
             amount: pence.map { Money(pence: $0, currency: expense.currency) },
             occurredAt: date,
             note: note,
-            category: category,
             isWork: isWork
         )
+        // Remember the user's choice for this merchant: their rules beat AI.
+        if let category, categoryChanged || workChanged {
+            try? Categoriser.live(context: context).recordCorrection(expense, category: category, isWork: isWork)
+        }
         dismiss()
     }
 }
