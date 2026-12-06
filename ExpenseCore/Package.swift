@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "ExpenseCore", targets: ["ExpenseCore"])
     ],
     targets: [
-        .target(name: "ExpenseCore"),
+        .target(name: "ExpenseCore", resources: [.process("Resources")]),
         .testTarget(name: "ExpenseCoreTests", dependencies: ["ExpenseCore"])
     ]
 )
