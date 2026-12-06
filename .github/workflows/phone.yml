@@ -49,4 +49,5 @@ jobs:
           echo "Expo page: https://expo.dev/projects/$PROJECT/updates/$GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: No token yet
         if: env.EXPO_TOKEN == ''
+        working-directory: .
         run: echo "Add the EXPO_TOKEN repository secret to publish to Expo Go."
