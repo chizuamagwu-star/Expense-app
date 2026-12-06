@@ -71,3 +71,31 @@ export function previousDayKey(day: string): string {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
+
+/** The London day n days after (or before, if negative) a "2026-12-06" day. */
+export function shiftDay(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** A purchase moment for a chosen day: now if it's today, otherwise midday that day. */
+export function momentOn(day: string, now: Date): Date {
+  return day === dayKey(now) ? now : new Date(`${day}T12:00:00Z`);
+}
+
+/** "Today", "Yesterday" or "Wednesday 2 December". */
+export function dayLabel(day: string, now: Date): string {
+  const today = dayKey(now);
+  if (day === today) return 'Today';
+  if (day === shiftDay(today, -1)) return 'Yesterday';
+  return dayTitle(new Date(`${day}T12:00:00Z`));
+}
+
+/** The day printed on a receipt ("2026-12-02"), if it's a real date, not in the future and within the last year. */
+export function receiptDay(date: string | null | undefined, now: Date): string | null {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`))) return null;
+  const today = dayKey(now);
+  if (date > today || date < shiftDay(today, -366)) return null;
+  return date;
+}

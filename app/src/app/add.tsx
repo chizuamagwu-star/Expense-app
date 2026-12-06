@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { applyItemRules } from '@/domain/itemMoves';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { manualExpense, receiptExpense } from '@/domain/manualEntry';
@@ -9,7 +9,7 @@ import { suggestFromHistory } from '@/domain/prices';
 import { parseQuickAdd, QuickAddError } from '@/domain/quickAdd';
 import { checkReceipt, editLine, ParsedReceipt } from '@/domain/receipt';
 import { dailyTotals, expensesOn, mergeReceiptParts } from '@/domain/days';
-import { dayKey, monthOf } from '@/domain/month';
+import { dayKey, dayLabel, momentOn, monthOf, receiptDay, shiftDay } from '@/domain/month';
 import { ExpenseRow } from '@/components/Spending';
 import { ukMerchants } from '@/domain/merchants';
 import { Source } from '@/domain/types';
@@ -34,9 +34,10 @@ const SNAP_TIPS: Record<PhotoKind, { title: string; tip: string; reading: string
   'item-photo': { title: 'Snap the item', tip: 'Get the name and size on the pack in view.', reading: 'Working out what it is…' },
 };
 
-const DAY_CHOICES = ['Today', 'Yesterday', '2 days ago', '3 days ago'];
 
 export default function AddScreen() {
+  const params = useLocalSearchParams<{ day?: string }>();
+  const startDay = receiptDay(params.day, new Date()) ?? dayKey(new Date());
   const [mode, setMode] = useState<Mode>('choose');
   const [photo, setPhoto] = useState<{ uri: string; ratio: number } | null>(null);
   const [fullPhoto, setFullPhoto] = useState(false);
@@ -50,7 +51,8 @@ export default function AddScreen() {
   const [what, setWhat] = useState('');
   const [price, setPrice] = useState('');
   const [where, setWhere] = useState('');
-  const [daysAgo, setDaysAgo] = useState(0);
+  const [day, setDay] = useState(startDay);
+  const [dayFromReceipt, setDayFromReceipt] = useState(false);
   const [quick, setQuick] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -97,17 +99,15 @@ export default function AddScreen() {
         if (kind === 'receipt') setParsed(receipt);
         const shop = receipt.merchant ?? receipt.merchantRaw;
         if (shop) setWhere(shop);
-        if (receipt.date) {
-          const days = Math.round((Date.now() - Date.parse(receipt.date)) / 86_400_000);
-          if (days >= 0 && days < DAY_CHOICES.length) setDaysAgo(days);
-        }
+        const printed = receiptDay(receipt.date, new Date());
+        if (printed) { setDay(printed); setDayFromReceipt(true); }
       }
       setReadOk(true);
       setReadNote(kind === 'item-photo' ? 'Check the name, then add what you paid.' : null);
     } finally { setReading(false); }
   }
 
-  function when(): Date { const d = new Date(); d.setDate(d.getDate() - daysAgo); return d; }
+  function when(): Date { return momentOn(day, new Date()); }
   const sameDayKey = dayKey(when());
   const sameDay = expensesOn(getState().expenses, sameDayKey);
   const sameDayTotal = dailyTotals(getState().expenses, monthOf(when())).get(Number(sameDayKey.slice(8))) ?? 0;
@@ -126,7 +126,8 @@ export default function AddScreen() {
   function saveQuick() {
     try {
       const q = parseQuickAdd(quick);
-      const d = new Date(); d.setDate(d.getDate() - q.daysAgo);
+      // "yesterday" in the text wins; otherwise the day this screen was opened for.
+      const d = q.daysAgo ? (() => { const x = new Date(); x.setDate(x.getDate() - q.daysAgo); return x; })() : momentOn(startDay, new Date());
       const words = q.description.split(' ');
       const shop = words.length && ukMerchants.match(q.description) ? q.description : '';
       const e = manualExpense({ what: shop ? '' : q.description, pricePence: q.pence, where: shop, occurredAt: d, isWork: q.isWork });
@@ -141,6 +142,9 @@ export default function AddScreen() {
   if (mode === 'choose') {
     return (
       <Screen>
+        {startDay !== dayKey(new Date()) ? (
+          <Card style={st.noteCard}><Text style={st.noteText}>Adding to {dayLabel(startDay, new Date())}. A receipt’s own date still wins if it shows one.</Text></Card>
+        ) : null}
         {OPTIONS.map((o) => (
           <Pressable key={o.mode} onPress={() => { setError(null); setMode(o.mode); }}>
             <Card style={st.option}>
@@ -214,7 +218,7 @@ export default function AddScreen() {
         <Card style={{ gap: 6 }}>
           <Label>Here’s what we read</Label>
           <Title>{shopName ?? 'Shop not found'}{pence !== null ? ` · ${format(money(pence))}` : ''}</Title>
-          <Muted>{DAY_CHOICES[daysAgo]}</Muted>
+          <Muted>{dayLabel(day, new Date())}{dayFromReceipt ? ' (from your receipt)' : ''}</Muted>
           {parsed?.items.length ? (
             <View style={{ gap: 2, marginTop: 6 }}>
               <Muted>{parsed.items.length} {parsed.items.length === 1 ? 'item' : 'items'}. Tap one to fix it.</Muted>
@@ -259,10 +263,20 @@ export default function AddScreen() {
       ) : null}
       <Field label="Where?" placeholder="e.g. Lidl, Peckham" value={where} onChangeText={setWhere} />
       <Label>When?</Label>
+      <View style={st.dayStep}>
+        <Pressable accessibilityLabel="Day before" onPress={() => { setDay(shiftDay(day, -1)); setDayFromReceipt(false); }}><Text style={st.arrow}>‹</Text></Pressable>
+        <View style={{ alignItems: 'center', flex: 1 }}>
+          <Text style={st.dayText}>{dayLabel(day, new Date())}</Text>
+          {dayFromReceipt ? <Muted>From your receipt</Muted> : null}
+        </View>
+        <Pressable accessibilityLabel="Day after" disabled={day >= dayKey(new Date())} onPress={() => { setDay(shiftDay(day, 1)); setDayFromReceipt(false); }}>
+          <Text style={[st.arrow, day >= dayKey(new Date()) && { opacity: 0.25 }]}>›</Text>
+        </Pressable>
+      </View>
       <View style={st.chips}>
-        {DAY_CHOICES.map((c, i) => (
-          <Pressable key={c} onPress={() => setDaysAgo(i)} style={[st.chip, daysAgo === i && st.chipOn]}>
-            <Text style={[st.chipText, daysAgo === i && { color: 'white' }]}>{c}</Text>
+        {[['Today', dayKey(new Date())], ['Yesterday', shiftDay(dayKey(new Date()), -1)]].map(([label, d]) => (
+          <Pressable key={label} onPress={() => { setDay(d); setDayFromReceipt(false); }} style={[st.chip, day === d && st.chipOn]}>
+            <Text style={[st.chipText, day === d && { color: 'white' }]}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -324,4 +338,7 @@ const st = StyleSheet.create({
   already: { color: colours.accent, fontSize: 15, fontWeight: '600' },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 6 },
   moreLink: { color: colours.accent, fontWeight: '600', fontSize: 15 },
+  dayStep: { flexDirection: 'row', alignItems: 'center', backgroundColor: colours.card, borderRadius: 12, borderWidth: 1, borderColor: colours.line },
+  arrow: { fontSize: 28, color: colours.accent, paddingHorizontal: 16, paddingVertical: 4 },
+  dayText: { fontSize: 17, fontWeight: '600', color: colours.text },
 });

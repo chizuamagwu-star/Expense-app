@@ -144,6 +144,9 @@ export default function SpendingScreen() {
             ) : null}
             {shownDay.length ? shownDay.map((e, i) => <ExpenseRow key={e.id} e={e} first={i === 0} />)
               : <Muted>Nothing spent this day.</Muted>}
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/add', params: { day: dayString } })} style={st.addDay}>
+              <Text style={st.link}>+ Add to this day</Text>
+            </Pressable>
           </View>
         ) : <Muted>Tap a day to see what you bought.</Muted>}
       </Card>
@@ -244,4 +247,5 @@ const st = StyleSheet.create({
   filterText: { fontSize: 13, color: colours.text },
   billsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chev: { fontSize: 22, color: colours.muted },
+  addDay: { paddingTop: 10 },
 });
