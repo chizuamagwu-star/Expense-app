@@ -45,6 +45,9 @@
     "experiments": {
       "typedRoutes": true,
       "baseUrl": ""
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
     }
   }
 }
