@@ -19,6 +19,10 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Section {
+                    LimitCard(spentPence: ExpenseSummary.total(of: monthExpenses).pence)
+                }
+
+                Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Spent this month")
                             .font(.subheadline)
@@ -66,8 +70,11 @@ struct HomeView: View {
             let description = expense.note ?? ""
             quickAddText = ""
             errorMessage = nil
-            if !description.isEmpty {
-                Task { try? await Categoriser.live(context: context).categorise(expense, rawMerchant: description) }
+            Task {
+                if !description.isEmpty {
+                    try? await Categoriser.live(context: context).categorise(expense, rawMerchant: description)
+                }
+                await LimitNotifier.checkAndNotify(context: context)
             }
         } catch QuickAddParser.ParseError.noAmount {
             errorMessage = "Add an amount, like £4.50."

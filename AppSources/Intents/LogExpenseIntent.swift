@@ -32,6 +32,7 @@ struct LogExpenseIntent: AppIntent {
         do {
             let expense = try store.addFromShortcut(merchant: merchant, amountText: amount, cardName: card)
             let guess = try await Categoriser.live(context: context).categorise(expense, rawMerchant: merchant)
+            await LimitNotifier.checkAndNotify(context: context)
             let name = expense.merchant?.canonicalName ?? merchant
             if guess.confidence < Categoriser.reviewThreshold {
                 return .result(dialog: "Logged \(expense.amount.formatted()) at \(name). Check its category when you have a moment.")
