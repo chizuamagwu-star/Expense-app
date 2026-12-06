@@ -80,13 +80,15 @@ do $$ begin
 end $$;
 
 reset role;
--- The photo counter stops at the daily cap.
+-- The photo counter stops at the daily cap, and the server (service_role) can use it.
+delete from photo_reads;
+set role service_role;
 do $$ begin
-  delete from photo_reads;
   if not take_photo_read(2) or not take_photo_read(2) or take_photo_read(2) then
     raise exception 'FAIL: daily cap';
   end if;
 end $$;
+reset role;
 
 select 'ALL SHARED DATA CHECKS PASSED' as result;
 rollback;
