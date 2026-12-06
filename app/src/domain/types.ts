@@ -75,6 +75,10 @@ export type GroceryItem = {
   plannedPence?: number | null;
   /** Shop the user plans to buy it at, when picked from other students' prices. */
   plannedShop?: string | null;
+  /** How often the user buys it, learned from receipts: "Every week", "A few times a month" or "Once a month". */
+  rhythm?: 'weekly' | 'fewTimes' | 'monthly' | null;
+  /** true when receipts ticked it; false once the user un-ticked it, so receipts stop ticking it. */
+  autoTicked?: boolean;
 };
 
 export type StudentType = 'international' | 'uk' | 'notStudent';

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, StyleSheet, Text, View } from 'react-native';
-import { addListItem, estimateList, groceryHistory, groceryLines, itemPrice, priceInfo, putBack, removedItems, removeFromList, sectionOfName, setPlannedPrice, setQuantity, shopsIn, togglePin } from '@/domain/autoList';
+import { addListItem, boughtFor, estimateList, groceryHistory, groceryLines, itemPrice, priceInfo, putBack, removedItems, removeFromList, sectionOfName, setPlannedPrice, setQuantity, shopsIn, togglePin } from '@/domain/autoList';
 import { listFor, normaliseItemName, staples, toggleGrocery } from '@/domain/grocery';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayTitle, Month, monthOf, monthTitle, nextMonth, previousMonth, compareMonths } from '@/domain/month';
@@ -88,7 +88,7 @@ function ThisMonth() {
           </Card>
         </>
       ) : null}
-      {items.length ? <Muted>📌 Pin something to keep it on every month’s list. Your list learns from your receipts: things you buy most weeks stay on, one-off buys drop off.</Muted> : null}
+      {items.length ? <Muted>📌 Pin something to keep it on every month’s list. Your list learns from your receipts: anything you bought last month comes back, and receipts you snap this month tick things off.</Muted> : null}
     </>
   );
 }
@@ -154,6 +154,12 @@ function ListCard({ title, items, lines, pinned }: { title: string; items: Groce
               </Pressable>
               <View style={{ flex: 1 }}>
                 <Text style={[st.name, i.isTicked && st.done]}>{i.name}</Text>
+                {(() => {
+                  const bought = Math.min(boughtFor(i, lines), i.quantity);
+                  const often = i.rhythm === 'weekly' ? 'Every week' : i.rhythm === 'fewTimes' ? 'A few times a month' : i.rhythm === 'monthly' ? 'Once a month' : null;
+                  const progress = bought && !i.isTicked ? `${bought} of ${i.quantity} bought, ${i.quantity - bought} to go` : i.isTicked && i.autoTicked ? 'Bought (from your receipts)' : null;
+                  return often || progress ? <Text style={st.progress}>{[often, progress].filter(Boolean).join(' · ')}</Text> : null;
+                })()}
                 {price?.from === 'planned' ? (
                   <Muted>{format(money(price.pence))}{price.shop ? ` at ${price.shop}` : ''} (your pick)</Muted>
                 ) : p ? (
@@ -297,6 +303,7 @@ const st = StyleSheet.create({
   summary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   input: { borderWidth: 1, borderColor: colours.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colours.text, backgroundColor: colours.card, minWidth: 0 },
   formRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progress: { fontSize: 13, color: colours.accent, fontWeight: '600' },
   smallLink: { color: colours.accent, fontWeight: '600', fontSize: 13, paddingTop: 2 },
   panel: { gap: 8, paddingBottom: 12, paddingLeft: 32 },
   big: { fontSize: 26, fontWeight: '700', color: colours.text },

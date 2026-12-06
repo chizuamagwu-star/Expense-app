@@ -73,7 +73,9 @@ export function addStaple(state: AppState, text: string): AppState {
 
 export const removeGrocery = (state: AppState, id: string): AppState => ({ ...state, groceries: state.groceries.filter((g) => g.id !== id) });
 export const toggleGrocery = (state: AppState, id: string): AppState =>
-  ({ ...state, groceries: state.groceries.map((g) => (g.id === id ? { ...g, isTicked: !g.isTicked } : g)) });
+  ({ ...state, groceries: state.groceries.map((g) => (g.id !== id ? g
+    // Un-ticking something receipts ticked means "I still need it": stop ticking it automatically.
+    : { ...g, isTicked: !g.isTicked, ...(g.isTicked && g.autoTicked ? { autoTicked: false } : {}) })) });
 
 export type GenerationResult = { staples: number; carriedOver: number; regulars: number; total: number };
 
