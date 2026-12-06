@@ -1,4 +1,5 @@
-import { roundToFivePounds, sharedMonth } from '@/domain/sharing';
+import { roundToFivePounds, sharedMonth, submissionKeyFor } from '@/domain/sharing';
+import { AppState } from '@/domain/types';
 import { emptyState, expense } from '../test-support/helpers';
 
 const dec = { year: 2026, month: 12 };
@@ -27,4 +28,15 @@ test('nothing is shared when switched off or before onboarding', () => {
   const s = { ...onboarded(), expenses: [expense({ amountPence: 4620, occurredAt: at, category: 'Groceries' })] };
   expect(sharedMonth({ ...s, profile: { ...s.profile, shareTotals: false } }, dec)).toBeNull();
   expect(sharedMonth({ ...s, profile: { ...s.profile, onboardedAt: null } }, dec)).toBeNull();
+});
+
+test('each month gets its own random key; old keys are forgotten', () => {
+  let n = 0;
+  const make = () => `key-${++n}`;
+  let s: AppState = onboarded();
+  let r = submissionKeyFor(s, { year: 2026, month: 10 }, make); s = r.state; expect(r.key).toBe('key-1');
+  r = submissionKeyFor(s, { year: 2026, month: 10 }, make); expect(r.key).toBe('key-1');
+  r = submissionKeyFor(s, { year: 2026, month: 11 }, make); s = r.state;
+  r = submissionKeyFor(s, { year: 2026, month: 12 }, make); s = r.state;
+  expect(s.submissionKeys).toEqual({ '2026-11': 'key-2', '2026-12': 'key-3' });
 });

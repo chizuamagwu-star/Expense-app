@@ -6,12 +6,13 @@ import { manualExpense, receiptExpense } from '@/domain/manualEntry';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { suggestFromHistory } from '@/domain/prices';
 import { parseQuickAdd, QuickAddError } from '@/domain/quickAdd';
-import { parseReceiptText, parseTillScreenText, ParsedReceipt } from '@/domain/receipt';
+import { ParsedReceipt } from '@/domain/receipt';
 import { ukMerchants } from '@/domain/merchants';
 import { Source } from '@/domain/types';
 import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
-import { PhotoKind, receiptReader } from '@/services/receiptReader';
+import { PhotoKind } from '@/domain/photoReading';
+import { readPhoto } from '@/services/sharedServer';
 import { getState, update } from '@/state/store';
 
 type Mode = 'choose' | PhotoKind | 'typed';
@@ -30,6 +31,7 @@ export default function AddScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [parsed, setParsed] = useState<ParsedReceipt | null>(null);
+  const [readNote, setReadNote] = useState<string | null>(null);
   const [what, setWhat] = useState('');
   const [price, setPrice] = useState('');
   const [where, setWhere] = useState('');
@@ -43,7 +45,7 @@ export default function AddScreen() {
 
   async function snap(kind: PhotoKind) {
     setMode(kind); setError(null);
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true };
     let result: ImagePicker.ImagePickerResult;
     if (Platform.OS === 'web') {
       result = await ImagePicker.launchImageLibraryAsync(options);
@@ -52,22 +54,33 @@ export default function AddScreen() {
       result = permission.granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     }
     if (result.canceled || !result.assets?.length) return;
-    const uri = result.assets[0].uri;
-    setPhoto(uri);
+    const asset = result.assets[0];
+    setPhoto(asset.uri);
+    setReadNote(null);
+    if (!asset.base64) return;
     setReading(true);
     try {
-      const r = await receiptReader.read(uri, kind);
-      if (r?.itemName) setWhat(r.itemName);
-      if (r?.text && kind === 'receipt') {
-        const p = parseReceiptText(r.text);
-        setParsed(p);
-        if (p.totalPence !== null) setPrice((p.totalPence / 100).toFixed(2));
-        if (p.merchant ?? p.merchantRaw) setWhere(p.merchant ?? p.merchantRaw ?? '');
+      const r = await readPhoto(asset.base64, asset.mimeType ?? 'image/jpeg', kind);
+      if (!r.ok) {
+        setReadNote(r.reason === 'notConnected' ? 'Reading photos automatically isn’t switched on yet, so please fill in the details below.'
+          : r.reason === 'dailyLimit' ? 'Lots of photos today, so please type the details for this one.'
+          : 'Couldn’t read that photo. Please fill in the details below.');
+        return;
       }
-      if (r?.text && kind === 'till-screen') {
-        const amount = parseTillScreenText(r.text);
-        if (amount !== null) setPrice((amount / 100).toFixed(2));
+      const { reading } = r;
+      if (!reading.readable) { setReadNote('That photo was hard to read. Try again in better light, or type the details.'); return; }
+      if (reading.itemName) setWhat(reading.itemName);
+      if (reading.amountPence !== null) setPrice((reading.amountPence / 100).toFixed(2));
+      if (reading.receipt) {
+        if (kind === 'receipt') setParsed(reading.receipt);
+        const shop = reading.receipt.merchant ?? reading.receipt.merchantRaw;
+        if (shop) setWhere(shop);
+        if (reading.receipt.date) {
+          const days = Math.round((Date.now() - Date.parse(reading.receipt.date)) / 86_400_000);
+          if (days >= 0 && days < DAY_CHOICES.length) setDaysAgo(days);
+        }
       }
+      setReadNote(kind === 'item-photo' ? 'Check the name, then add what you paid.' : 'Check these details, then save.');
     } finally { setReading(false); }
   }
 
@@ -123,8 +136,19 @@ export default function AddScreen() {
     <Screen>
       {photo ? <Image source={{ uri: photo }} style={st.photo} resizeMode="cover" /> : null}
       {reading ? <Muted>Reading the photo…</Muted> : null}
-      {photo && !reading && !parsed && mode !== 'item-photo' ? <Muted>Reading photos automatically isn’t switched on yet, so please fill in the details below.</Muted> : null}
-      {parsed?.items.length ? <Muted>Found {parsed.items.length} items. Check the total and shop.</Muted> : null}
+      {readNote && !reading ? <Muted>{readNote}</Muted> : null}
+      {parsed?.items.length ? (
+        <Card style={{ gap: 4 }}>
+          <Label>{parsed.items.length} items found</Label>
+          {parsed.items.slice(0, 12).map((i, n) => (
+            <View key={n} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Muted>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.name}</Muted>
+              <Muted>{format(money(i.pricePence))}</Muted>
+            </View>
+          ))}
+          {parsed.items.length > 12 ? <Muted>and {parsed.items.length - 12} more</Muted> : null}
+        </Card>
+      ) : null}
 
       {isItem ? <Field label="What did you buy?" placeholder="e.g. Oat milk" value={what} onChangeText={setWhat} autoFocus={mode === 'typed'} /> : null}
       <Field label={mode === 'receipt' ? 'Total' : 'Price'} placeholder="£0.00" keyboardType="decimal-pad" value={price} onChangeText={setPrice} />
@@ -148,7 +172,7 @@ export default function AddScreen() {
       </View>
       {error ? <Text style={st.error}>{error}</Text> : null}
       <Button title="Save" onPress={save} />
-      <Button title="Back" kind="plain" onPress={() => { setMode('choose'); setPhoto(null); setParsed(null); setError(null); }} />
+      <Button title="Back" kind="plain" onPress={() => { setMode('choose'); setPhoto(null); setParsed(null); setReadNote(null); setError(null); }} />
     </Screen>
   );
 }

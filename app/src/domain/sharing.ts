@@ -32,3 +32,17 @@ export function sharedMonth(state: AppState, month: Month): SharedMonth | null {
 
 /** A group's figures are shown only when this many people shared that month. */
 export const MIN_PEOPLE_FOR_AVERAGES = 20;
+
+/** The month's random submission key, creating one if needed. Keys older than last month are dropped. */
+export function submissionKeyFor(state: AppState, month: Month, makeKey: () => string): { state: AppState; key: string } {
+  const key = monthKey(month);
+  const existing = state.submissionKeys[key];
+  if (existing) return { state, key: existing };
+  const fresh = makeKey();
+  const kept = Object.fromEntries(Object.entries(state.submissionKeys).filter(([k]) => k >= previousMonthKey(month)));
+  return { state: { ...state, submissionKeys: { ...kept, [key]: fresh } }, key: fresh };
+}
+
+function previousMonthKey(m: Month): string {
+  return monthKey(m.month === 1 ? { year: m.year - 1, month: 12 } : { year: m.year, month: m.month - 1 });
+}

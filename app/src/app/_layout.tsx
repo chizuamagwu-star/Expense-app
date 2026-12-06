@@ -1,8 +1,12 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { colours } from '@/components/theme';
+import { syncSharedTotals } from '@/services/sharedServer';
 
 export default function RootLayout() {
+  // Share this month's rounded totals (if sharing is on) each time the app opens.
+  useEffect(() => { void syncSharedTotals(); }, []);
   return (
     <>
       <StatusBar style="dark" />

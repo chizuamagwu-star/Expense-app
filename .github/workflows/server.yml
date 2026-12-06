@@ -1,0 +1,57 @@
+name: Shared server
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/server.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Database rules
+        run: |
+          psql -q -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;"
+          for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/shared_data_test.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Photo reading function typechecks
+        run: deno check supabase/functions/read-photo/index.ts
+
+  deploy:
+    # Runs after merging to main, once the three repository secrets below exist.
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy database and photo reading
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.PROJECT_REF != ''
+        run: |
+          supabase link --project-ref "$PROJECT_REF"
+          supabase db push
+          supabase functions deploy read-photo --no-verify-jwt

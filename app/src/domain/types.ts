@@ -86,13 +86,15 @@ export const defaultProfile = (): Profile => ({ studentType: null, city: 'London
 export type AppState = {
   version: 1;
   profile: Profile;
+  /** A random key per month for shared totals, so months can't be linked to each other or to this phone. */
+  submissionKeys: Record<string, string>;
   expenses: Expense[];
   rules: MerchantRule[];
   budgets: Budget[];
   groceries: GroceryItem[];
 };
 
-export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), expenses: [], rules: [], budgets: [], groceries: [] });
+export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [] });
 
 let counter = 0;
 export function newId(): string {
