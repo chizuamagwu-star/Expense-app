@@ -4,6 +4,7 @@ Newest first. Record anything where Apple's APIs or the plan turned out differen
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Grocery staples are `GroceryItem`s with `isStaple` and no month. "Make this month's list" adds staples, last month's unticked items and receipt items bought in 2 of the last 3 months, skipping anything already on the list (so it is safe to tap twice). Names match after normalising (sizes and simple plurals removed). | One model for staples and lists; Siri and typing never create duplicates. |
 | 2026-12-06 | Spending limit: work expenses don't count (they're reimbursed); refunds reduce spending. A month without its own limit copies the latest earlier one. Alerts: 80% and 100% once each per month; a pace warning once, only on days 8 to 24; raising the limit re-arms alerts that no longer apply. | Keeps alerts rare and meaningful. |
 | 2026-12-06 | Categorisation order: user rule (confidence 1.0) → bundled dictionary (0.9) → on-device Foundation Models (its own 0–100 score) → "Other" (0.3). Below 0.7 goes to review; confirmed expenses keep their status. | Matches CLAUDE.md: user rules beat AI, ask rarely. |
 | 2026-12-06 | Merchant dictionary is `ExpenseCore/Sources/ExpenseCore/Resources/uk_merchants.json` (248 merchants, draft for review). Patterns match whole words; the longest pattern wins. | "UBER EATS" must beat "UBER", and "EE" must not match "EEL". |
