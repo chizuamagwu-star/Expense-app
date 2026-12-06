@@ -20,3 +20,9 @@ Newest first. Record anything where Apple's APIs or the plan turned out differen
 ## 2026-12-06: One app for iPhone and Android (Expo)
 
 Chizu wants the app to work beyond iPhone and to support manual capture (photo of a receipt, till screen or item, or typed item, price and shop). We rebuilt in Expo SDK 58 (React Native) in `app/`, porting the Swift logic and tests. Spending is now grouped by category, and receipt lines with their own category (medicine, toiletries) are counted in that category rather than the shop's. Reading photos automatically needs an AI vision service behind a small server, since an API key can't ship inside the app; until then the photo flows ask the user to type the amount. Price suggestions come from the user's own history for now; other shoppers' prices need the shared backend.
+
+## 2026-12-06: Students first; sharing on by default
+
+The app is for students, primarily international students new to London. Onboarding asks student type and city and switches on sharing of anonymous monthly category totals (rounded to £5), with a switch to turn it off in onboarding and on the Limit tab. Under UK GDPR consent can't be pre-ticked, so a default-on setting must rely on legitimate interests (and the Data (Use and Access) Act 2025 statistics exception for device access), share only aggregates, explain it plainly and make opting out one tap. A legal check is needed before real users. `sharedMonth()` in `app/src/domain/sharing.ts` is the only shape that may leave the phone.
+
+The limit never sends phone notifications: an in-app pop-up (once a month per step) and a line under the monthly spend.

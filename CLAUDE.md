@@ -11,6 +11,14 @@ Run `cd app && npm test && npx tsc --noEmit && npx eslint .` before saying a tas
 reference it was ported from. The money, privacy, UK English and "user rules beat AI" rules below still apply.
 Apple Pay capture and Siri need a native module and a paid Apple account later.
 
+## Who it's for (decided 2026-12-06)
+
+Students, primarily international students new to London who don't yet know prices, where to shop or what a
+sensible monthly budget is. Other UK students are welcome. London first, other UK cities later. Onboarding asks
+student type and city. Sharing anonymous monthly category totals (rounded to £5, with city and student type) is
+ON by default with a one-tap switch to turn it off; it powers "what a typical month costs" for new students.
+Nothing else ever leaves the phone. Get a legal/ICO check on the default before real students use it.
+
 ## What we are building
 
 A near-zero-effort expense app for UK iPhone users. Expenses are captured automatically at the moment of payment, so nobody has to snap receipts or type amounts.

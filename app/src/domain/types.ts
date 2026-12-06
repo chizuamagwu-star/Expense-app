@@ -69,15 +69,30 @@ export type GroceryItem = {
   sortOrder: number;
 };
 
+export type StudentType = 'international' | 'uk' | 'notStudent';
+
+/** Who the user is, set during onboarding. */
+export type Profile = {
+  studentType: StudentType | null;
+  /** UK city, e.g. "London". */
+  city: string;
+  /** Share anonymous monthly category totals to help new students. On by default; one tap to turn off. */
+  shareTotals: boolean;
+  onboardedAt: string | null;
+};
+
+export const defaultProfile = (): Profile => ({ studentType: null, city: 'London', shareTotals: true, onboardedAt: null });
+
 export type AppState = {
   version: 1;
+  profile: Profile;
   expenses: Expense[];
   rules: MerchantRule[];
   budgets: Budget[];
   groceries: GroceryItem[];
 };
 
-export const emptyState = (): AppState => ({ version: 1, expenses: [], rules: [], budgets: [], groceries: [] });
+export const emptyState = (): AppState => ({ version: 1, profile: defaultProfile(), expenses: [], rules: [], budgets: [], groceries: [] });
 
 let counter = 0;
 export function newId(): string {
