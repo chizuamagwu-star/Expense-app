@@ -47,6 +47,8 @@ jobs:
     name: Preview (simulator screenshots)
     runs-on: macos-26
     timeout-minutes: 40
+    permissions:
+      contents: write
     env:
       APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
       APPETIZE_APP_KEY: ${{ secrets.APPETIZE_APP_KEY }}
@@ -67,6 +69,25 @@ jobs:
             -H "X-API-KEY: $APPETIZE_API_TOKEN" \
             -F "file=@preview/ExpenseApp-simulator.zip" \
             -F "platform=ios" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Appetize app:", d.get("publicKey")); print("Open:", "https://appetize.io/app/" + d.get("publicKey", ""))'
+      - name: Publish screenshots to the previews branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          BRANCH=previews
+          DIR=$(echo "${{ github.head_ref || github.ref_name }}" | tr '/' '-')
+          mkdir -p /tmp/shots && cp preview/*.png /tmp/shots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898231+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin "$BRANCH"; then
+            git checkout -B "$BRANCH" FETCH_HEAD
+          else
+            git checkout --orphan "$BRANCH"
+            git rm -rfq .
+          fi
+          mkdir -p "$DIR" && cp /tmp/shots/*.png "$DIR/"
+          git add "$DIR"
+          git commit -qm "Screenshots for $DIR (${GITHUB_SHA::7})" || { echo "No changes"; exit 0; }
+          git push origin "$BRANCH"
+          echo "Screenshots: https://github.com/${{ github.repository }}/tree/$BRANCH/$DIR"
       - uses: actions/upload-artifact@v4
         with:
           name: preview
