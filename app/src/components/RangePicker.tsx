@@ -5,8 +5,13 @@ import { dayKey, monthKey, monthOf, monthTitle, nextMonth, previousMonth } from 
 import { Button, Card, Muted } from '@/components/ui';
 import { colours } from '@/components/theme';
 
+/** Pick one day on a month calendar: the day you bought something. Tapping a day chooses it. */
+export function DayPicker({ day, onPick, onCancel }: { day: string; onPick: (d: string) => void; onCancel: () => void }) {
+  return <RangePicker from={day} to={day} single onDone={(a) => onPick(a)} onCancel={onCancel} />;
+}
+
 /** Pick a start and an end day on a month calendar. */
-export function RangePicker({ from, to, onDone, onCancel }: { from: string; to: string; onDone: (a: string, b: string) => void; onCancel: () => void }) {
+export function RangePicker({ from, to, single, onDone, onCancel }: { from: string; to: string; single?: boolean; onDone: (a: string, b: string) => void; onCancel: () => void }) {
   const today = dayKey(new Date());
   const [month, setMonth] = useState(monthOf(new Date(`${to}T12:00:00Z`)));
   const [a, setA] = useState<string | null>(from);
@@ -18,6 +23,7 @@ export function RangePicker({ from, to, onDone, onCancel }: { from: string; to: 
 
   function tap(d: string) {
     if (d > today) return;
+    if (single) { onDone(d, d); return; }
     if (!a || (a && b)) { setA(d); setB(null); } else setB(d);
   }
 
@@ -44,8 +50,12 @@ export function RangePicker({ from, to, onDone, onCancel }: { from: string; to: 
           })}
         </View>
       ))}
-      <Muted>{a && !b ? 'Now tap the last day.' : 'Tap the first day, then the last day.'}</Muted>
-      <Button title="Show these dates" disabled={!a} onPress={() => onDone(lo!, hi ?? lo!)} />
+      {single ? null : (
+        <>
+          <Muted>{a && !b ? 'Now tap the last day.' : 'Tap the first day, then the last day.'}</Muted>
+          <Button title="Show these dates" disabled={!a} onPress={() => onDone(lo!, hi ?? lo!)} />
+        </>
+      )}
       <Button title="Cancel" kind="plain" onPress={onCancel} />
     </Card>
   );

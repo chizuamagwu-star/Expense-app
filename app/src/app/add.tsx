@@ -18,6 +18,7 @@ import { colours } from '@/components/theme';
 import { PhotoKind } from '@/domain/photoReading';
 import { readPhoto, syncSharedPrices } from '@/services/sharedServer';
 import { getState, update } from '@/state/store';
+import { DayPicker } from '@/components/RangePicker';
 
 type Mode = 'choose' | PhotoKind | 'typed';
 
@@ -53,6 +54,7 @@ export default function AddScreen() {
   const [where, setWhere] = useState('');
   const [day, setDay] = useState(startDay);
   const [dayFromReceipt, setDayFromReceipt] = useState(false);
+  const [pickingDay, setPickingDay] = useState(false);
   const [quick, setQuick] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -265,14 +267,15 @@ export default function AddScreen() {
       <Label>When?</Label>
       <View style={st.dayStep}>
         <Pressable accessibilityLabel="Day before" onPress={() => { setDay(shiftDay(day, -1)); setDayFromReceipt(false); }}><Text style={st.arrow}>‹</Text></Pressable>
-        <View style={{ alignItems: 'center', flex: 1 }}>
-          <Text style={st.dayText}>{dayLabel(day, new Date())}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose the day on a calendar" onPress={() => setPickingDay(!pickingDay)} style={{ alignItems: 'center', flex: 1 }}>
+          <Text style={st.dayText}>{dayLabel(day, new Date())} 📅</Text>
           {dayFromReceipt ? <Muted>From your receipt</Muted> : null}
-        </View>
+        </Pressable>
         <Pressable accessibilityLabel="Day after" disabled={day >= dayKey(new Date())} onPress={() => { setDay(shiftDay(day, 1)); setDayFromReceipt(false); }}>
           <Text style={[st.arrow, day >= dayKey(new Date()) && { opacity: 0.25 }]}>›</Text>
         </Pressable>
       </View>
+      {pickingDay ? <DayPicker day={day} onCancel={() => setPickingDay(false)} onPick={(d) => { setDay(d); setDayFromReceipt(false); setPickingDay(false); }} /> : null}
       <View style={st.chips}>
         {[['Today', dayKey(new Date())], ['Yesterday', shiftDay(dayKey(new Date()), -1)]].map(([label, d]) => (
           <Pressable key={label} onPress={() => { setDay(d); setDayFromReceipt(false); }} style={[st.chip, day === d && st.chipOn]}>

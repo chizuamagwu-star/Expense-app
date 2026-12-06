@@ -5,6 +5,7 @@ import { withRule } from '@/domain/categoriser';
 import { deleteExpense, editExpense } from '@/domain/days';
 import { itemCategory, moveItem, receiptCategories, removeBoughtItem } from '@/domain/itemMoves';
 import { AddBought } from '@/components/AddBought';
+import { DayPicker } from '@/components/RangePicker';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { CATEGORIES } from '@/domain/types';
@@ -27,6 +28,7 @@ export default function EditExpense() {
   const [filter, setFilter] = useState<string | null>(null);
   const [movingItem, setMovingItem] = useState<string | null>(null);
   const [showWhole, setShowWhole] = useState(false);
+  const [pickingDay, setPickingDay] = useState(false);
 
   if (!e) return <Screen><Muted>This purchase has been deleted.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
 
@@ -54,11 +56,20 @@ export default function EditExpense() {
       <Label>When?</Label>
       <View style={st.dayRow}>
         <Pressable accessibilityLabel="Day before" onPress={() => moveDay(-1)}><Text style={st.arrow}>‹</Text></Pressable>
-        <Title>{dayTitle(when)}</Title>
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose the day on a calendar" onPress={() => setPickingDay(!pickingDay)}>
+          <Title>{dayTitle(when)} 📅</Title>
+        </Pressable>
         <Pressable accessibilityLabel="Day after" onPress={() => moveDay(1)} disabled={dayKey(when) >= dayKey(new Date())}>
           <Text style={[st.arrow, dayKey(when) >= dayKey(new Date()) && { opacity: 0.25 }]}>›</Text>
         </Pressable>
       </View>
+      {pickingDay ? (
+        <DayPicker day={dayKey(when)} onCancel={() => setPickingDay(false)} onPick={(d) => {
+          const [y, m, dd] = d.split('-').map(Number);
+          const next = new Date(when); next.setFullYear(y, m - 1, dd);
+          setWhen(next.getTime() > Date.now() ? new Date() : next); setPickingDay(false);
+        }} />
+      ) : null}
       {e.items.length ? null : (
         <>
           <Label>Category</Label>
