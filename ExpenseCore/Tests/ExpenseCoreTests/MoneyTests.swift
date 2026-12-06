@@ -79,6 +79,11 @@ struct MoneyTests {
         #expect(Money(pence: 123_450).decimalAmount == Decimal(string: "1234.5"))
     }
 
+    @Test func plainTextForEditing() {
+        #expect(Money(pence: 123_450).plainText == "1234.50")
+        #expect(Money(pence: -5).plainText == "0.05")
+    }
+
     @Test func codableRoundTrip() throws {
         let original = Money(pence: 4_299, currency: "GBP")
         let data = try JSONEncoder().encode(original)
@@ -94,6 +99,10 @@ struct MonthTests {
         #expect(Month(key: "2026-03") == month)
         #expect(Month(key: "2026-13") == nil)
         #expect(Month(key: "rubbish") == nil)
+    }
+
+    @Test func title() {
+        #expect(Month(year: 2026, month: 12).title() == "December 2026")
     }
 
     @Test func nextAndPreviousCrossYears() {

@@ -37,6 +37,12 @@ public struct Money: Hashable, Codable, Sendable {
         decimalAmount.formatted(.currency(code: currency).locale(locale))
     }
 
+    /// The unsigned amount as plain text for an edit field, e.g. "1234.50" (no symbol, no separators).
+    public var plainText: String {
+        let magnitude = abs(pence)
+        return "\(magnitude / 100)." + String(format: "%02d", magnitude % 100)
+    }
+
     // MARK: Arithmetic
 
     public static func + (lhs: Money, rhs: Money) -> Money {

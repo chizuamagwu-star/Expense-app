@@ -31,6 +31,12 @@ public struct Month: Hashable, Codable, Sendable, Comparable, CustomStringConver
 
     public var description: String { key }
 
+    /// A display title such as "December 2026".
+    public func title(calendar: Calendar = .uk) -> String {
+        let date = calendar.date(from: DateComponents(year: year, month: month, day: 1))!
+        return date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_GB")))
+    }
+
     public static func < (lhs: Month, rhs: Month) -> Bool {
         (lhs.year, lhs.month) < (rhs.year, rhs.month)
     }

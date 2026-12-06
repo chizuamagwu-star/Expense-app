@@ -21,7 +21,7 @@ To start a slice, paste its **Prompt** into Claude Code. When its **Done when** 
 
 **Goal:** the core data types, fully tested, with no UI.
 
-Build `Money` (pence + currency), plus the SwiftData models `Account`, `RawCapture`, `Expense`, `CaptureLink`, `Merchant`, `MerchantRule`, `Category`, `Budget`, `GroceryItem` and `ReceiptLine`. Fields are listed below. Seed a starter category set: Groceries, Eating out, Transport, Travel, Bills, Shopping, Entertainment, Health, Personal care, Other.
+Build `Money` (pence + currency), plus the SwiftData models `Account`, `RawCapture`, `Expense`, `CaptureLink`, `Merchant`, `MerchantRule`, `ExpenseCategory`, `Budget`, `GroceryItem` and `ReceiptLine`. Fields are listed below. Seed a starter category set: Groceries, Eating out, Transport, Travel, Bills, Shopping, Entertainment, Health, Personal care, Other.
 
 | Model | Fields |
 | --- | --- |
@@ -31,7 +31,7 @@ Build `Money` (pence + currency), plus the SwiftData models `Account`, `RawCaptu
 | CaptureLink | rawCapture, expense, matchMethod (exact, fuzzy, manual) |
 | Merchant | id, canonicalName, aliases, defaultCategory |
 | MerchantRule | merchant, category, isWork |
-| Category | id, name, parent, sortOrder |
+| ExpenseCategory | id, name, parent, sortOrder |
 | Budget | category (nil = whole month), month, limitPence, alertAt80Sent, alertAt100Sent |
 | GroceryItem | id, name, normalisedName, quantity, unit, isStaple, source (manual, siri, receipt, staple), isTicked, listMonth, addedAt |
 | ReceiptLine | id, expense, rawText, normalisedName, sizeText, pricePence, quantity |

@@ -12,10 +12,10 @@ public enum CategorySeeder {
     /// Returns the number of categories inserted (0 when already seeded).
     @discardableResult
     public static func seedIfNeeded(in context: ModelContext) throws -> Int {
-        let existing = try context.fetchCount(FetchDescriptor<Category>())
+        let existing = try context.fetchCount(FetchDescriptor<ExpenseCategory>())
         guard existing == 0 else { return 0 }
         for (index, name) in starterNames.enumerated() {
-            context.insert(Category(name: name, sortOrder: index))
+            context.insert(ExpenseCategory(name: name, sortOrder: index))
         }
         try context.save()
         return starterNames.count

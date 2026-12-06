@@ -18,15 +18,15 @@ struct ModelTests {
         #expect(try CategorySeeder.seedIfNeeded(in: context) == 10)
         #expect(try CategorySeeder.seedIfNeeded(in: context) == 0)
 
-        let categories = try context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let categories = try context.fetch(FetchDescriptor<ExpenseCategory>(sortBy: [SortDescriptor(\.sortOrder)]))
         #expect(categories.map(\.name) == CategorySeeder.starterNames)
     }
 
     @Test func doesNotSeedWhenUserAlreadyHasCategories() throws {
-        context.insert(Category(name: "My own"))
+        context.insert(ExpenseCategory(name: "My own"))
         try context.save()
         #expect(try CategorySeeder.seedIfNeeded(in: context) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<Category>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<ExpenseCategory>()) == 1)
     }
 
     @Test func expenseStoresMoneyAndStatus() throws {

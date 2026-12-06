@@ -75,7 +75,7 @@ public final class Expense {
     public var amountPence: Int = 0
     public var currency: String = Money.defaultCurrency
     public var occurredAt: Date = Date()
-    public var category: Category?
+    public var category: ExpenseCategory?
     public var isWork: Bool = false
     public var statusRaw: String = ExpenseStatus.auto.rawValue
     public var confidence: Double = 1.0
@@ -99,7 +99,7 @@ public final class Expense {
 
     public var month: Month { Month(containing: occurredAt) }
 
-    public init(amount: Money, occurredAt: Date, account: Account? = nil, merchant: Merchant? = nil, category: Category? = nil, isWork: Bool = false, status: ExpenseStatus = .auto, confidence: Double = 1.0, note: String? = nil) {
+    public init(amount: Money, occurredAt: Date, account: Account? = nil, merchant: Merchant? = nil, category: ExpenseCategory? = nil, isWork: Bool = false, status: ExpenseStatus = .auto, confidence: Double = 1.0, note: String? = nil) {
         self.amountPence = amount.pence
         self.currency = amount.currency
         self.occurredAt = occurredAt
@@ -134,7 +134,7 @@ public final class Merchant {
     public var id: UUID = UUID()
     public var canonicalName: String = ""
     public var aliases: [String] = []
-    public var defaultCategory: Category?
+    public var defaultCategory: ExpenseCategory?
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.merchant)
     public var expenses: [Expense]? = []
@@ -142,7 +142,7 @@ public final class Merchant {
     @Relationship(deleteRule: .cascade, inverse: \MerchantRule.merchant)
     public var rules: [MerchantRule]? = []
 
-    public init(canonicalName: String, aliases: [String] = [], defaultCategory: Category? = nil) {
+    public init(canonicalName: String, aliases: [String] = [], defaultCategory: ExpenseCategory? = nil) {
         self.canonicalName = canonicalName
         self.aliases = aliases
         self.defaultCategory = defaultCategory
@@ -153,10 +153,10 @@ public final class Merchant {
 @Model
 public final class MerchantRule {
     public var merchant: Merchant?
-    public var category: Category?
+    public var category: ExpenseCategory?
     public var isWork: Bool = false
 
-    public init(merchant: Merchant, category: Category?, isWork: Bool = false) {
+    public init(merchant: Merchant, category: ExpenseCategory?, isWork: Bool = false) {
         self.merchant = merchant
         self.category = category
         self.isWork = isWork
@@ -164,14 +164,14 @@ public final class MerchantRule {
 }
 
 @Model
-public final class Category {
+public final class ExpenseCategory {
     public var id: UUID = UUID()
     public var name: String = ""
-    public var parent: Category?
+    public var parent: ExpenseCategory?
     public var sortOrder: Int = 0
 
-    @Relationship(deleteRule: .nullify, inverse: \Category.parent)
-    public var children: [Category]? = []
+    @Relationship(deleteRule: .nullify, inverse: \ExpenseCategory.parent)
+    public var children: [ExpenseCategory]? = []
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.category)
     public var expenses: [Expense]? = []
@@ -185,7 +185,7 @@ public final class Category {
     @Relationship(deleteRule: .cascade, inverse: \Budget.category)
     public var budgets: [Budget]? = []
 
-    public init(name: String, parent: Category? = nil, sortOrder: Int = 0) {
+    public init(name: String, parent: ExpenseCategory? = nil, sortOrder: Int = 0) {
         self.name = name
         self.parent = parent
         self.sortOrder = sortOrder
@@ -195,7 +195,7 @@ public final class Category {
 /// A monthly limit. `category == nil` means the overall limit for the month.
 @Model
 public final class Budget {
-    public var category: Category?
+    public var category: ExpenseCategory?
     /// Month key such as "2026-12".
     public var monthKey: String = ""
     public var limitPence: Int = 0
@@ -210,7 +210,7 @@ public final class Budget {
     }
     public var isOverall: Bool { category == nil }
 
-    public init(month: Month, limit: Money, category: Category? = nil) {
+    public init(month: Month, limit: Money, category: ExpenseCategory? = nil) {
         self.monthKey = month.key
         self.limitPence = limit.pence
         self.currency = limit.currency
@@ -271,7 +271,7 @@ public final class ReceiptLine {
 public enum ExpenseSchema {
     public static var models: [any PersistentModel.Type] { [
         Account.self, RawCapture.self, Expense.self, CaptureLink.self,
-        Merchant.self, MerchantRule.self, Category.self, Budget.self,
+        Merchant.self, MerchantRule.self, ExpenseCategory.self, Budget.self,
         GroceryItem.self, ReceiptLine.self
     ] }
 
