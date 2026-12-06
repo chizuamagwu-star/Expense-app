@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { dueAlerts, LimitAlert } from '@/domain/limit';
 import { AppState, emptyState } from '@/domain/types';
 import { storage } from './storage';
 
@@ -11,6 +12,7 @@ function load(): AppState {
   try {
     const raw = storage.get(KEY);
     state = raw ? { ...emptyState(), ...JSON.parse(raw) } : emptyState();
+    state = checkLimit(state!);
   } catch {
     state = emptyState();
   }
@@ -21,11 +23,23 @@ export function getState(): AppState { return load(); }
 
 /** Applies a change, saves it, and redraws screens that use it. */
 export function update(change: (s: AppState) => AppState): void {
-  state = change(load());
+  state = checkLimit(change(load()));
   storage.set(KEY, JSON.stringify(state));
   listeners.forEach((l) => l());
 }
 
 export function useAppState(): AppState {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, load, load);
+}
+
+// Limit pop-up: shown in the app at most once a month for each step. Nothing is sent to the phone.
+let popup: LimitAlert | null = null;
+function checkLimit(s: AppState): AppState {
+  const { alerts, state: next } = dueAlerts(s, new Date());
+  if (alerts.length) popup = alerts[alerts.length - 1];
+  return next;
+}
+export function dismissPopup(): void { popup = null; listeners.forEach((l) => l()); }
+export function useLimitPopup(): LimitAlert | null {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => popup, () => popup);
 }

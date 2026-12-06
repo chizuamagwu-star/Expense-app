@@ -1,13 +1,13 @@
 import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
-import { expensesIn, limitStatus, overallBudget, spentIn } from '@/domain/limit';
+import { expensesIn, limitStatus, limitWarning, overallBudget, spentIn } from '@/domain/limit';
 import { format, money } from '@/domain/money';
-import { compareMonths, monthKey, monthOf, monthTitle, nextMonth, previousMonth } from '@/domain/month';
+import { compareMonths, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
 import { Bar, Button, Card, Muted, Screen, Title } from '@/components/ui';
 import { categoryIcons, colourFor, colours } from '@/components/theme';
-import { useAppState } from '@/state/store';
+import { dismissPopup, useAppState, useLimitPopup } from '@/state/store';
 
 export default function SpendingScreen() {
   const state = useAppState();
@@ -19,9 +19,21 @@ export default function SpendingScreen() {
   const spent = spentIn(state.expenses, month);
   const budget = overallBudget(state.budgets, month);
   const status = budget ? limitStatus(money(budget.limitPence), spent, month, now) : null;
+  const warning = status && isCurrent ? limitWarning(status, ukDateParts(now).day) : null;
+
+  const popup = useLimitPopup();
 
   return (
     <Screen>
+      <Modal visible={popup !== null} transparent animationType="fade" onRequestClose={dismissPopup}>
+        <View style={st.backdrop}>
+          <Card style={st.popup}>
+            <Title>{popup?.title}</Title>
+            <Muted>{popup?.body}</Muted>
+            <Button title="OK" onPress={dismissPopup} />
+          </Card>
+        </View>
+      </Modal>
       <View style={st.monthRow}>
         <Pressable accessibilityLabel="Previous month" onPress={() => setMonth(previousMonth(month))}><Text style={st.arrow}>‹</Text></Pressable>
         <Text style={st.month}>{monthTitle(month)}</Text>
@@ -41,6 +53,7 @@ export default function SpendingScreen() {
                 ? `${format(money(-status.left.pence))} over your ${format(status.limit)} limit`
                 : `${format(status.left)} left of ${format(status.limit)}${isCurrent ? ` · about ${format(status.safePerDay)} a day` : ''}`}
             </Muted>
+            {warning ? <Text style={[st.warning, warning.tone === 'over' && { color: colours.danger }]}>{warning.text}</Text> : null}
           </>
         ) : (
           <Link href="/limit" style={st.link}>Set a monthly limit</Link>
@@ -85,4 +98,7 @@ const st = StyleSheet.create({
   rowTop: { flexDirection: 'row', justifyContent: 'space-between' },
   icon: { fontSize: 24, width: 32, textAlign: 'center' },
   chevron: { fontSize: 22, color: colours.muted },
+  warning: { color: colours.warn, fontSize: 15, fontWeight: '600' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 24 },
+  popup: { maxWidth: 420, width: '100%', alignSelf: 'center', gap: 12 },
 });

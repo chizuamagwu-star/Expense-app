@@ -122,3 +122,14 @@ export function dueAlerts(state: AppState, now: Date): { alerts: LimitAlert[]; s
   const others = state.budgets.filter((x) => !(x.category === null && x.monthKey === b.monthKey));
   return { alerts, state: { ...state, budgets: [...others, b] } };
 }
+
+/**
+ * The line shown under the month's spending. Null when all is well.
+ * The pace line waits until day 8, as early-month spending is too lumpy to judge.
+ */
+export function limitWarning(s: LimitStatus, dayOfMonth: number): { tone: 'warn' | 'over'; text: string } | null {
+  if (s.isOver) return { tone: 'over', text: `You're ${format(money(-s.left.pence, s.limit.currency))} over your limit this month.` };
+  if (s.fraction >= 0.8) return { tone: 'warn', text: `You've used ${Math.floor(s.fraction * 100)}% of your limit. About ${format(s.safePerDay)} a day keeps you on track.` };
+  if (s.onCourseToGoOver && dayOfMonth >= PACE_WARNING_DAYS.from) return { tone: 'warn', text: `At this pace you'll spend about ${format(s.projected)} this month.` };
+  return null;
+}

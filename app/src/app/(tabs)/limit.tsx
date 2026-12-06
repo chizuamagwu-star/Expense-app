@@ -41,7 +41,7 @@ export default function LimitScreen() {
       <Field label={budget ? 'Change your monthly limit' : 'Set a monthly limit'} placeholder="e.g. 1200" keyboardType="decimal-pad" value={text} onChangeText={setText} onSubmitEditing={save} />
       {error ? <Text style={{ color: colours.danger }}>{error}</Text> : null}
       <Button title="Save limit" onPress={save} />
-      <Muted>We’ll let you know at 80% and when you reach it. Work expenses don’t count, and refunds come off.</Muted>
+      <Muted>You’ll see a pop-up in the app at 80% and when you reach it, and a line under your spending. Nothing is sent to your phone. Work expenses don’t count, and refunds come off.</Muted>
       {state.expenses.length === 0 ? <Button kind="plain" title="Fill with sample data to try it out" onPress={() => update(() => demoState())} /> : null}
     </Screen>
   );

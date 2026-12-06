@@ -1,4 +1,4 @@
-import { dueAlerts, limitStatus, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
+import { dueAlerts, limitStatus, limitWarning, overallBudget, setOverallLimit, spentIn } from '@/domain/limit';
 import { money } from '@/domain/money';
 import { emptyState, expense } from '../test-support/helpers';
 
@@ -50,4 +50,12 @@ test('raising the limit re-arms alerts', () => {
   s = dueAlerts(s, day(26)).state;
   s = setOverallLimit(s, dec, 20000, day(26));
   expect(overallBudget(s.budgets, dec)?.alert80Sent).toBe(false);
+});
+
+test('a warning line under the spending, no notifications', () => {
+  expect(limitWarning(limitStatus(money(10000), money(2000), dec, day(20)), 20)).toBeNull();
+  expect(limitWarning(limitStatus(money(10000), money(4000), dec, day(3)), 3)).toBeNull();
+  expect(limitWarning(limitStatus(money(10000), money(4000), dec, day(10)), 10)?.text).toBe("At this pace you'll spend about £124.00 this month.");
+  expect(limitWarning(limitStatus(money(10000), money(8500), dec, day(26)), 26)?.text).toContain("You've used 85% of your limit");
+  expect(limitWarning(limitStatus(money(10000), money(11250), dec, day(27)), 27)).toEqual({ tone: 'over', text: "You're £12.50 over your limit this month." });
 });
