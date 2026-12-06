@@ -202,6 +202,7 @@ public final class Budget {
     public var currency: String = Money.defaultCurrency
     public var alertAt80Sent: Bool = false
     public var alertAt100Sent: Bool = false
+    public var alertPaceSent: Bool = false
 
     public var month: Month? { Month(key: monthKey) }
     public var limit: Money {

@@ -11,7 +11,8 @@ Start with `CLAUDE.md`, then `docs/BUILD_BRIEF.md`.
 - [x] Slice 2 screens: `AppSources/` (home screen, quick add, edit sheet)
 - [x] Slice 3: `LogExpenseIntent` for the Wallet Transaction automation, App Shortcut, setup guide (needs an iPhone check)
 - [x] Slice 4: categorisation (rules, UK merchant dictionary, on-device AI)
-- [ ] Slice 5 onwards: see `docs/BUILD_BRIEF.md`
+- [x] Slice 7: monthly spending limit, alerts, home screen card (widget still to do)
+- [ ] Slices 5, 6 and 8 onwards: see `docs/BUILD_BRIEF.md`
 
 ## How it is built and tested (no Mac needed)
 

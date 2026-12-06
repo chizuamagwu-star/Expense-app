@@ -4,6 +4,7 @@ Newest first. Record anything where Apple's APIs or the plan turned out differen
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Spending limit: work expenses don't count (they're reimbursed); refunds reduce spending. A month without its own limit copies the latest earlier one. Alerts: 80% and 100% once each per month; a pace warning once, only on days 8 to 24; raising the limit re-arms alerts that no longer apply. | Keeps alerts rare and meaningful. |
 | 2026-12-06 | Categorisation order: user rule (confidence 1.0) → bundled dictionary (0.9) → on-device Foundation Models (its own 0–100 score) → "Other" (0.3). Below 0.7 goes to review; confirmed expenses keep their status. | Matches CLAUDE.md: user rules beat AI, ask rarely. |
 | 2026-12-06 | Merchant dictionary is `ExpenseCore/Sources/ExpenseCore/Resources/uk_merchants.json` (248 merchants, draft for review). Patterns match whole words; the longest pattern wins. | "UBER EATS" must beat "UBER", and "EE" must not match "EEL". |
 | 2026-12-06 | `LogExpenseIntent` takes the amount as text and `ShortcutAmountParser` reads it ("£12.40", "12,40", "GBP 12.40", refunds as "-£5.00"). | The Wallet automation's Amount arrives formatted for the user's region; a text parameter accepts every format. Needs a check on a real iPhone. |
