@@ -46,3 +46,4 @@ Chizu chose notifications in both places. Phone app: expo-notifications schedule
   It shares the reminders switch with the 10pm check-in. Phone app: a local weekly notification. Website: the same
   evening-reminder function sends it; its cron now runs at 08, 09, 21 and 22 UTC and only sends at 22:00 any day or 09:00 on Monday in London.
   Tapping it opens /insights?week=last. The weekly message sets no app-icon badge.
+- 2026-12-06: Insights charts now a ring chart (total in the middle, key with % and £) and labelled bars (Mon–Sun; month in weeks 1–7…; 3 months and year in months) with £ grid lines and tap-for-amount. Added react-native-svg (Expo's bundled version) for the ring, as part of the chart Chizu approved. Category colours switched to the checked chart palette.

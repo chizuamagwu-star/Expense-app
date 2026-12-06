@@ -4,12 +4,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { customPeriod, insights, Period, PeriodKind, periodFor, periodLabel, shiftPeriod, startPeriod } from '@/domain/insights';
 import { format, money } from '@/domain/money';
 import { dayKey } from '@/domain/month';
-import { Bar, Card, Label, Muted, Screen, Title } from '@/components/ui';
+import { Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { RangePicker } from '@/components/RangePicker';
-import { categoryIcons, colourFor, colours } from '@/components/theme';
+import { SpendingBars, SpendingRing } from '@/components/Charts';
+import { colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
 
 const KINDS: [PeriodKind, string][] = [['week', 'Week'], ['month', 'Month'], ['quarter', '3 months'], ['year', 'Year'], ['custom', 'Custom']];
+const CAPTION: Record<PeriodKind, string> = { week: 'this week', month: 'this month', quarter: 'in 3 months', year: 'this year', custom: 'in these dates' };
 const PREV: Record<PeriodKind, string> = { week: 'last week', month: 'last month', quarter: 'the 3 months before', year: 'last year', custom: 'the same length before' };
 
 export const periodParams = (p: Period) => ({ kind: p.kind, from: p.from, to: p.to });
@@ -26,7 +28,6 @@ export default function InsightsScreen() {
   const today = dayKey(new Date());
   const canGoForward = shiftPeriod(period, 1).from <= today;
   const diff = r.totalPence - r.previousPence;
-  const maxBar = Math.max(...r.bars.map((b) => b.pence), 1);
 
   function choose(kind: PeriodKind) {
     if (kind === 'custom') { setPicking(true); return; }
@@ -75,40 +76,19 @@ export default function InsightsScreen() {
             ))}
           </View>
         ) : null}
-        {r.bars.length > 1 ? (
-          <View style={st.chart} accessibilityLabel="Spending over time">
-            {r.bars.map((b) => (
-              <View key={b.from} style={st.barCol}>
-                <View style={[st.barFill, { height: `${Math.max((b.pence / maxBar) * 100, b.pence > 0 ? 3 : 0)}%` }]} />
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {period.kind === 'week' ? (
-          <View style={st.barLabels}>
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <Text key={d} style={st.weekday}>{d}</Text>)}
-          </View>
-        ) : r.bars.length > 1 ? (
-          <View style={st.barLabels}>
-            <Muted>{r.bars[0].label}</Muted>
-            <Muted>{r.bars[r.bars.length - 1].label}</Muted>
-          </View>
-        ) : null}
       </Card>
 
       {r.totalPence === 0 && r.purchases === 0 ? <Card><Muted>Nothing spent in this period yet.</Muted></Card> : (
         <>
           <Label>Where it went</Label>
-          <Card style={{ gap: 12 }}>
-            {r.categories.map((c) => (
-              <Pressable key={c.category} accessibilityRole="button" onPress={() => router.push({ pathname: '/insights/category', params: { name: c.category, ...periodParams(period) } })}>
-                <View style={st.rowTop}>
-                  <Text style={st.name}>{categoryIcons[c.category] ?? '•'} {c.category}</Text>
-                  <Text style={st.name}>{Math.round(c.share * 100)}% · {format(money(c.pence))} ›</Text>
-                </View>
-                <Bar fraction={c.share} colour={colourFor(c.category)} />
-              </Pressable>
-            ))}
+          <Card>
+            <SpendingRing totalPence={r.totalPence} caption={CAPTION[period.kind]} slices={r.categories}
+              onPick={(name) => router.push({ pathname: '/insights/category', params: { name, ...periodParams(period) } })} />
+          </Card>
+
+          <Label>Spending over time</Label>
+          <Card>
+            <SpendingBars key={`${period.from}-${period.kind}`} bars={r.bars} />
           </Card>
 
           <Label>Top shops</Label>
@@ -147,11 +127,6 @@ const st = StyleSheet.create({
   arrow: { fontSize: 28, color: colours.accent, paddingHorizontal: 12 },
   total: { fontSize: 34, fontWeight: '700', color: colours.text },
   change: { fontSize: 14, fontWeight: '600' },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', height: 90, gap: 2, marginTop: 12 },
-  barCol: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  barFill: { backgroundColor: colours.accent, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  barLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: 2 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, color: colours.muted },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },

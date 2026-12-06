@@ -62,7 +62,8 @@ const inPeriod = (e: Expense, p: Period) => { const d = dayKey(new Date(e.occurr
 
 export type ItemTotal = { key: string; name: string; count: number; pence: number };
 export type ShopTotal = { name: string; count: number; pence: number };
-export type Bar = { label: string; from: string; to: string; pence: number };
+/** label fits under the bar (Mon, 1–7, Oct); title is the full name shown when it's tapped. */
+export type Bar = { label: string; title: string; from: string; to: string; pence: number };
 export type Change = { category: Category; deltaPence: number };
 export type Insights = {
   totalPence: number;
@@ -76,22 +77,37 @@ export type Insights = {
 };
 
 /** Bars over time: days for up to a month, weeks for up to about 4 months, months beyond that. */
+const MON = (m: number) => MONTH_NAMES[m - 1].slice(0, 3);
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekdayOf = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+
+/**
+ * Bars for the spending chart, each with a short label that fits under it and a full name for when it's tapped.
+ * Week: Mon to Sun. Up to 2 weeks: days. Month or up to 9 weeks: weeks (1–7 Dec). Longer: months (Oct, Nov, Dec).
+ */
 export function barsFor(p: Period, expenses: Expense[]): Bar[] {
   const len = daysBetween(p.from, p.to);
   const buckets: Bar[] = [];
-  if (len <= 31) {
-    for (let d = p.from; d <= p.to; d = shiftDay(d, 1)) buckets.push({ label: String(parts(d).d), from: d, to: d, pence: 0 });
-  } else if (len <= 120) {
+  if (p.kind === 'week' || (p.kind === 'custom' && len <= 14)) {
+    for (let d = p.from; d <= p.to; d = shiftDay(d, 1)) {
+      const { d: n, m } = parts(d);
+      buckets.push({ label: len <= 7 ? WEEKDAYS[weekdayOf(d)] : String(n), title: `${WEEKDAYS[weekdayOf(d)]} ${n} ${MON(m)}`, from: d, to: d, pence: 0 });
+    }
+  } else if (p.kind === 'month' || (p.kind === 'custom' && len <= 63)) {
     for (let d = p.from; d <= p.to; d = shiftDay(d, 7)) {
       const end = shiftDay(d, 6) < p.to ? shiftDay(d, 6) : p.to;
-      buckets.push({ label: `${parts(d).d} ${MONTH_NAMES[parts(d).m - 1].slice(0, 3)}`, from: d, to: end, pence: 0 });
+      const a = parts(d), b = parts(end);
+      // A calendar month reads as 1–7, 8–14…; a custom range names the day each week starts (24 Nov, 1 Dec).
+      const label = p.kind === 'month' ? `${a.d}–${b.d}` : `${a.d} ${MON(a.m)}`;
+      const title = a.m === b.m ? `${a.d}–${b.d} ${MON(a.m)}` : `${a.d} ${MON(a.m)} – ${b.d} ${MON(b.m)}`;
+      buckets.push({ label: p.kind === 'month' && a.d === b.d ? String(a.d) : label, title, from: d, to: end, pence: 0 });
     }
   } else {
     let { y, m } = parts(p.from);
     while (ymd(y, m, 1) <= p.to) {
       const from = ymd(y, m, 1) < p.from ? p.from : ymd(y, m, 1);
       const endOfMonth = ymd(y, m, daysInMonth({ year: y, month: m }));
-      buckets.push({ label: MONTH_NAMES[m - 1].slice(0, 3), from, to: endOfMonth < p.to ? endOfMonth : p.to, pence: 0 });
+      buckets.push({ label: MON(m), title: `${MONTH_NAMES[m - 1]} ${y}`, from, to: endOfMonth < p.to ? endOfMonth : p.to, pence: 0 });
       m += 1; if (m > 12) { m = 1; y += 1; }
     }
   }
@@ -102,6 +118,16 @@ export function barsFor(p: Period, expenses: Expense[]): Bar[] {
     if (b) b.pence += e.amountPence;
   }
   return buckets;
+}
+
+/** Round £ lines for the chart's grid: 0 and up to 3 more, with the top one at or above the biggest bar. */
+export function gridLines(maxPence: number): number[] {
+  if (maxPence <= 0) return [0];
+  const steps = [100, 200, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000];
+  const step = steps.find((s) => s * 3 >= maxPence) ?? Math.ceil(maxPence / 3 / 1000000) * 1000000;
+  const lines = [0];
+  while (lines[lines.length - 1] < maxPence) lines.push(lines[lines.length - 1] + step);
+  return lines;
 }
 
 /** Everything bought as items (from receipts and typed purchases) in a period, optionally in one category. */

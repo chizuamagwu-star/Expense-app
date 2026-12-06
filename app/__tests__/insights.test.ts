@@ -1,4 +1,4 @@
-import { barsFor, byPence, customPeriod, insights, itemsIn, periodFor, periodLabel, purchasesAt, shiftPeriod, startPeriod } from '@/domain/insights';
+import { barsFor, byPence, customPeriod, insights, itemsIn, periodFor, periodLabel, purchasesAt, shiftPeriod, startPeriod, gridLines } from '@/domain/insights';
 import { expense, item } from '../test-support/helpers';
 
 test('periods: week Monday to Sunday, month, 3 months, year, custom', () => {
@@ -55,9 +55,19 @@ test('items in one category, ranked by count or money', () => {
   expect(purchasesAt(list, p, 'Tesco').map((e) => e.id)).toEqual(['t2', 't1']);
 });
 
-test('bars: days for a month, weeks for 3 months, months for a year', () => {
-  expect(barsFor(periodFor('month', '2026-12-06'), list)).toHaveLength(31);
-  expect(barsFor(periodFor('quarter', '2026-12-06'), list).length).toBe(14);
+test('bars: weekdays for a week, weeks for a month, months for 3 months and a year, all labelled', () => {
+  const week = barsFor(periodFor('week', '2026-12-06'), list);
+  expect(week.map((b) => b.label)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+  expect(week[1]).toMatchObject({ title: 'Tue 1 Dec', pence: 3000 });
+  const month = barsFor(periodFor('month', '2026-12-06'), list);
+  expect(month.map((b) => b.label)).toEqual(['1–7', '8–14', '15–21', '22–28', '29–31']);
+  expect(month[0]).toMatchObject({ title: '1–7 Dec', pence: 6000 });
+  const quarter = barsFor(periodFor('quarter', '2026-12-06'), list);
+  expect(quarter.map((b) => b.label)).toEqual(['Oct', 'Nov', 'Dec']);
+  expect(quarter[1]).toMatchObject({ title: 'November 2026', pence: 1000 });
+  expect(barsFor(customPeriod('2026-11-28', '2026-12-03'), list).map((b) => b.label)).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu']);
+  expect(barsFor(customPeriod('2026-11-20', '2026-12-03'), list)[0]).toMatchObject({ label: '20', title: 'Fri 20 Nov' });
+  expect(barsFor(customPeriod('2026-11-24', '2026-12-10'), list).map((b) => b.label)).toEqual(['24 Nov', '1 Dec', '8 Dec']);
   const year = barsFor(periodFor('year', '2026-12-06'), list);
   expect(year.map((b) => b.label)).toHaveLength(12);
   expect(year[11]).toMatchObject({ label: 'Dec', pence: 6000 });
@@ -66,4 +76,11 @@ test('bars: days for a month, weeks for 3 months, months for a year', () => {
 test('the Monday 9am notification opens last week', () => {
   expect(startPeriod('2026-12-07', 'last')).toEqual({ kind: 'week', from: '2026-11-30', to: '2026-12-06' });
   expect(startPeriod('2026-12-07')).toEqual({ kind: 'week', from: '2026-12-07', to: '2026-12-13' });
+});
+
+test('grid lines are round £ amounts reaching past the tallest bar', () => {
+  expect(gridLines(0)).toEqual([0]);
+  expect(gridLines(3000)).toEqual([0, 1000, 2000, 3000]);
+  expect(gridLines(5450)).toEqual([0, 2000, 4000, 6000]);
+  expect(gridLines(86700)).toEqual([0, 50000, 100000]);
 });
