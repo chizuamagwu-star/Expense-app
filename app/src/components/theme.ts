@@ -6,10 +6,10 @@ export const colours = {
 // Checked for colour-blind separation (dataviz palette check). Every chart also names each category beside its colour.
 export const categoryColours: Record<string, string> = {
   Groceries: '#008a17', 'Eating out': '#f47230', Transport: '#257de0', Travel: '#0e3d7e', Bills: '#6a4ce2',
-  Shopping: '#ee7fac', Entertainment: '#f2a600', Health: '#ec4647', 'Personal care': '#00b894', Other: '#8A8A8A',
+  Shopping: '#ee7fac', Entertainment: '#f2a600', Fitness: '#8a5a2b', Health: '#ec4647', 'Personal care': '#00b894', Other: '#8A8A8A',
 };
 export const categoryIcons: Record<string, string> = {
   Groceries: '🛒', 'Eating out': '🍽️', Transport: '🚇', Travel: '✈️', Bills: '🧾',
-  Shopping: '🛍️', Entertainment: '🎬', Health: '💊', 'Personal care': '🧴', Other: '•',
+  Shopping: '🛍️', Entertainment: '🎬', Fitness: '🏋️', Health: '💊', 'Personal care': '🧴', Other: '•',
 };
 export const colourFor = (c: string) => categoryColours[c] ?? categoryColours.Other;

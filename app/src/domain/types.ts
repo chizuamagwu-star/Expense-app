@@ -1,6 +1,6 @@
 export const CATEGORIES = [
   'Groceries', 'Eating out', 'Transport', 'Travel', 'Bills',
-  'Shopping', 'Entertainment', 'Health', 'Personal care', 'Other',
+  'Shopping', 'Entertainment', 'Fitness', 'Health', 'Personal care', 'Other',
 ] as const;
 export type Category = string;
 export const OTHER = 'Other';
@@ -126,6 +126,8 @@ export type AppState = {
   trips: Trip[];
   /** When each claim was sent and paid back, by claim key ("trip:<id>" or "month:2026-12"). */
   claims: Record<string, { sentAt?: string; paidAt?: string }>;
+  /** One-off data updates already applied to this person's saved data, so each runs once. */
+  migrations: string[];
 };
 
 export type Trip = {
@@ -151,7 +153,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {},
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [],
 });
 
 let counter = 0;

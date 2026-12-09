@@ -8,6 +8,7 @@ import { Category } from './types';
 const KEYWORDS: [Category, string[]][] = [
   ['Health', ['paracetamol', 'ibuprofen', 'aspirin', 'plaster', 'plasters', 'vitamin', 'vitamins', 'antiseptic', 'lemsip', 'calpol', 'nurofen', 'gaviscon', 'piriton', 'condom', 'condoms', 'medicine', 'tablets', 'capsules']],
   ['Personal care', ['shampoo', 'conditioner', 'toothpaste', 'toothbrush', 'deodorant', 'razor', 'razors', 'lotion', 'moisturiser', 'shower gel', 'body wash', 'soap', 'mascara', 'lipstick', 'tampons', 'sanitary', 'cotton pads', 'hair dye', 'nappies']],
+  ['Fitness', ['whey', 'protein powder', 'creatine', 'yoga mat', 'resistance band', 'dumbbell', 'dumbbells', 'kettlebell', 'gym pass', 'gym membership', 'skipping rope']],
   ['Shopping', ['charger', 'cable', 'batteries', 'battery', 'headphones', 'socks', 't-shirt', 'tshirt', 'mug', 'candle', 'light bulb', 'bulb', 'plates', 'towel', 'card', 'gift', 'wrapping paper', 'notebook', 'pen', 'pens']],
   ['Entertainment', ['magazine', 'dvd', 'game', 'lottery', 'lotto', 'scratchcard']],
   ['Eating out', ['meal deal', 'hot food', 'coffee to go', 'latte', 'cappuccino', 'sandwich meal']],

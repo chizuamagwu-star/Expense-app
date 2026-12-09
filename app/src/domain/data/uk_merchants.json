@@ -1640,7 +1640,7 @@
  },
  {
   "name": "PureGym",
-  "category": "Entertainment",
+  "category": "Fitness",
   "patterns": [
    "PUREGYM",
    "PURE GYM"
@@ -1648,7 +1648,7 @@
  },
  {
   "name": "The Gym Group",
-  "category": "Entertainment",
+  "category": "Fitness",
   "patterns": [
    "GYM GROUP",
    "THE GYM"
@@ -1656,14 +1656,14 @@
  },
  {
   "name": "David Lloyd",
-  "category": "Entertainment",
+  "category": "Fitness",
   "patterns": [
    "DAVID LLOYD"
   ]
  },
  {
   "name": "Better",
-  "category": "Entertainment",
+  "category": "Fitness",
   "patterns": [
    "BETTER LEISURE",
    "GLL"
@@ -1809,6 +1809,114 @@
   "category": "Personal care",
   "patterns": [
    "BOOKSY"
+  ]
+ },
+ {
+  "name": "Nuffield Health",
+  "category": "Fitness",
+  "patterns": [
+   "NUFFIELD HEALTH",
+   "NUFFIELD FITNESS"
+  ]
+ },
+ {
+  "name": "Virgin Active",
+  "category": "Fitness",
+  "patterns": [
+   "VIRGIN ACTIVE"
+  ]
+ },
+ {
+  "name": "Anytime Fitness",
+  "category": "Fitness",
+  "patterns": [
+   "ANYTIME FITNESS"
+  ]
+ },
+ {
+  "name": "Fitness First",
+  "category": "Fitness",
+  "patterns": [
+   "FITNESS FIRST"
+  ]
+ },
+ {
+  "name": "Gymbox",
+  "category": "Fitness",
+  "patterns": [
+   "GYMBOX"
+  ]
+ },
+ {
+  "name": "Third Space",
+  "category": "Fitness",
+  "patterns": [
+   "THIRD SPACE"
+  ]
+ },
+ {
+  "name": "Everlast Gyms",
+  "category": "Fitness",
+  "patterns": [
+   "EVERLAST GYM"
+  ]
+ },
+ {
+  "name": "JD Gyms",
+  "category": "Fitness",
+  "patterns": [
+   "JD GYM"
+  ]
+ },
+ {
+  "name": "Snap Fitness",
+  "category": "Fitness",
+  "patterns": [
+   "SNAP FITNESS"
+  ]
+ },
+ {
+  "name": "Barry's",
+  "category": "Fitness",
+  "patterns": [
+   "BARRYS",
+   "BARRY S BOOTCAMP",
+   "BARRYS BOOTCAMP"
+  ]
+ },
+ {
+  "name": "1Rebel",
+  "category": "Fitness",
+  "patterns": [
+   "1REBEL"
+  ]
+ },
+ {
+  "name": "F45 Training",
+  "category": "Fitness",
+  "patterns": [
+   "F45"
+  ]
+ },
+ {
+  "name": "Psycle",
+  "category": "Fitness",
+  "patterns": [
+   "PSYCLE"
+  ]
+ },
+ {
+  "name": "ClassPass",
+  "category": "Fitness",
+  "patterns": [
+   "CLASSPASS"
+  ]
+ },
+ {
+  "name": "Strava",
+  "category": "Fitness",
+  "patterns": [
+   "STRAVA"
   ]
  }
 ]

@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { syncAutoList } from '@/domain/autoList';
 import { dueAlerts, LimitAlert } from '@/domain/limit';
 import { syncTrips } from '@/domain/work';
+import { runMigrations } from '@/domain/migrations';
 import { AppState, emptyState, restoreState } from '@/domain/types';
 import { storage } from './storage';
 
@@ -14,7 +15,7 @@ function load(): AppState {
   if (state) return state;
   try {
     const raw = storage.get(KEY);
-    state = restoreState(raw);
+    state = runMigrations(restoreState(raw));
     state = syncAutoList(checkLimit(syncTrips(addDueBills(state!, new Date()), new Date())), new Date());
   } catch {
     // Never overwrite saved data we couldn't read: keep a copy before starting fresh.
