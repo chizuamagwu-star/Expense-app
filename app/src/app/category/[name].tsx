@@ -8,11 +8,13 @@ import { dayTitle, monthOf, monthTitle, parseMonthKey } from '@/domain/month';
 import { Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { categoryIcons, colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
+import { useShopSheet } from '@/components/ShopSheet';
 
 export default function CategoryScreen() {
   const { name, month: key } = useLocalSearchParams<{ name: string; month?: string }>();
   const month = (key && parseMonthKey(key)) || monthOf(new Date());
   const state = useAppState();
+  const openShop = useShopSheet();
   const group = useMemo(() => categoryGroups(expensesIn(state.expenses, month)).find((g) => g.name === name), [state.expenses, month, name]);
 
   return (
@@ -28,10 +30,11 @@ export default function CategoryScreen() {
           <Label>Where</Label>
           <Card style={{ gap: 0, paddingVertical: 4 }}>
             {group.merchants.map((m, i) => (
-              <View key={m.name} style={[st.row, i > 0 && st.line]}>
+              <Pressable key={m.name} accessibilityRole="button" style={[st.row, i > 0 && st.line]}
+                onPress={() => openShop(m.name)}>
                 <View style={{ flex: 1 }}><Title>{m.name}</Title><Muted>{m.count} {m.count === 1 ? 'time' : 'times'}</Muted></View>
-                <Title>{format(money(m.pence))}</Title>
-              </View>
+                <Title>{format(money(m.pence))} ›</Title>
+              </Pressable>
             ))}
           </Card>
           <Label>Purchases</Label>

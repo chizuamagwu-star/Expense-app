@@ -1,4 +1,5 @@
 import { Expense, OTHER } from './types';
+import { personalOnly } from './work';
 
 /** A piece of an expense counted under one category. */
 export type Allocation = { expenseId: string; category: string; pence: number; merchant: string; itemName: string | null; occurredAt: string };
@@ -37,7 +38,7 @@ const byTotal = <T extends { pence: number; name: string }>(a: T, b: T) => b.pen
 
 /** Spending grouped by category, biggest first. Work expenses are included only if asked. */
 export function categoryGroups(expenses: Expense[], options: { includeWork?: boolean } = {}): CategoryGroup[] {
-  const all = expenses.filter((e) => options.includeWork || !e.isWork).flatMap(allocations);
+  const all = (options.includeWork ? expenses : personalOnly(expenses)).flatMap(allocations);
   const grand = all.reduce((t, a) => t + a.pence, 0);
   const groups = new Map<string, Allocation[]>();
   for (const a of all) groups.set(a.category, [...(groups.get(a.category) ?? []), a]);

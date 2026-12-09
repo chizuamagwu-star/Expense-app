@@ -5,6 +5,7 @@ import { categoryGroups } from '@/domain/breakdown';
 import { expensesIn, limitStatus, limitTone, limitWarning, overallBudget, percentLeft, spentIn } from '@/domain/limit';
 import { categoriesIn, dailyTotals, expensesOn } from '@/domain/days';
 import { CheckInCard } from '@/components/CheckInCard';
+import { WorkBanner } from '@/components/WorkBanner';
 import { ExpenseRow, SpendingCalendar, todayKey } from '@/components/Spending';
 import { format, money } from '@/domain/money';
 import { compareMonths, dayTitle, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
@@ -88,6 +89,7 @@ export default function SpendingScreen() {
         )}
       </Card>
 
+      {isCurrent ? <WorkBanner /> : null}
       {isCurrent ? <CheckInCard /> : null}
 
       <Button title="+  Add spending" onPress={() => router.push('/add')} />

@@ -47,3 +47,19 @@ Chizu chose notifications in both places. Phone app: expo-notifications schedule
   evening-reminder function sends it; its cron now runs at 08, 09, 21 and 22 UTC and only sends at 22:00 any day or 09:00 on Monday in London.
   Tapping it opens /insights?week=last. The weekly message sets no app-icon badge.
 - 2026-12-06: Insights charts now a ring chart (total in the middle, key with % and £) and labelled bars (Mon–Sun; month in weeks 1–7…; 3 months and year in months) with £ grid lines and tap-for-amount. Added react-native-svg (Expo's bundled version) for the ring, as part of the chart Chizu approved. Category colours switched to the checked chart palette.
+
+## 2026-12-09: Work trips and claims, shop at a glance, updates keep data
+
+- Chizu said go on the first claims build. A work trip ("Start a work trip", backdatable) makes every purchase captured during it
+  work, once (tripId is set, so switching one back to personal sticks). Regular bills are never trip spends. Each receipt line
+  has Work / Mine; cigarettes, tobacco, vapes and alcohol start as Mine. personalOnly() is the single place that decides what
+  counts as your own money: the limit, Insights, calendar totals, grocery list and shared data use only the Mine part.
+- Claims: one per trip, one per month for one-off work spends. "Send claim" makes a printable page (Save as PDF) listing only
+  claimed items, counting personal items without naming them, with the receipt photos as evidence; plus a CSV. Paid back is
+  marked by hand; a card on Spending appears if a sent claim is unpaid after 14 days. On the phone app the claim is shared as
+  text until a PDF module is added for the store build.
+- Receipt photos are now kept on the device for claims. Never uploaded.
+- Shop at a glance: tapping a shop opens a bottom sheet (Chizu preferred flow over a page) with categories, purchases,
+  average and total for this month or all time, the last 3, and "See all" to the full page. Purchases show "3rd visit · avg £x".
+- Updates never wipe data: restoreState() keeps everything saved and fills new fields with empty values; unreadable data is
+  copied aside rather than overwritten.

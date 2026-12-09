@@ -4,13 +4,14 @@ import { StatusBar } from 'expo-status-bar';
 import { colours } from '@/components/theme';
 import { syncSharedPrices, syncSharedTotals } from '@/services/sharedServer';
 import { useReminderSync } from '@/components/Reminder';
+import { ShopSheetProvider } from '@/components/ShopSheet';
 
 export default function RootLayout() {
   // Share rounded monthly totals and recent item prices (if sharing is on) each time the app opens.
   useEffect(() => { void syncSharedTotals().then(() => syncSharedPrices()); }, []);
   useReminderSync();
   return (
-    <>
+    <ShopSheetProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerTintColor: colours.accent, headerTitleStyle: { color: colours.text }, contentStyle: { backgroundColor: colours.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -23,7 +24,9 @@ export default function RootLayout() {
         <Stack.Screen name="bills" options={{ title: 'Regular bills' }} />
         <Stack.Screen name="insights/category" options={{ title: '' }} />
         <Stack.Screen name="insights/shop" options={{ title: '' }} />
+        <Stack.Screen name="work" options={{ title: 'Work trips and claims' }} />
+        <Stack.Screen name="claim/[key]" options={{ title: 'Claim' }} />
       </Stack>
-    </>
+    </ShopSheetProvider>
   );
 }

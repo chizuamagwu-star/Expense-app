@@ -2,6 +2,7 @@ import { categoryGroups } from './breakdown';
 import { expensesIn } from './limit';
 import { Month, monthKey } from './month';
 import { AppState, StudentType } from './types';
+import { personalOnly } from './work';
 
 export const UK_CITIES = ['London', 'Manchester', 'Birmingham', 'Leeds', 'Glasgow', 'Edinburgh', 'Bristol', 'Liverpool', 'Other'] as const;
 
@@ -66,8 +67,8 @@ export function sharedPrices(state: AppState, now: Date, days = 14): SharedPrice
   if (!state.profile.shareTotals || !state.profile.onboardedAt) return [];
   const since = now.getTime() - days * 86_400_000;
   const weeks = new Map<string, Map<string, SharedPriceWeek['items'][number]>>();
-  for (const e of state.expenses) {
-    if (e.isWork || !e.merchant || Date.parse(e.occurredAt) < since) continue;
+  for (const e of personalOnly(state.expenses)) {
+    if (!e.merchant || Date.parse(e.occurredAt) < since) continue;
     if (e.source !== 'receipt' && e.source !== 'item-photo') continue;
     const week = weekStart(new Date(e.occurredAt));
     const items = weeks.get(week) ?? new Map();

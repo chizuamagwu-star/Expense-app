@@ -1,6 +1,7 @@
 import { addItem, displayName, listFor, normaliseItemName, staples } from './grocery';
 import { dayKey, Month, monthKey, monthOf } from './month';
 import { AppState, Expense, GroceryItem, LineItem, newId } from './types';
+import { personalOnly } from './work';
 
 export type Section = 'food' | 'household';
 
@@ -30,8 +31,7 @@ export type GroceryLine = { expenseId: string; day: string; createdAt: string; s
 /** Every grocery line ever bought, newest first. */
 export function groceryLines(expenses: Expense[]): GroceryLine[] {
   const out: GroceryLine[] = [];
-  for (const e of expenses) {
-    if (e.isWork) continue;
+  for (const e of personalOnly(expenses)) {
     for (const l of e.items) {
       const section = grocerySection(l, e);
       const key = keyOf(l);

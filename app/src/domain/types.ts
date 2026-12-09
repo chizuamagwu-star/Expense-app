@@ -22,6 +22,8 @@ export type LineItem = {
   pricePence: number;
   quantity: number;
   category: Category | null;
+  /** On a work purchase: false = "Mine", paid personally and left out of the claim. */
+  isWork?: boolean;
 };
 
 export type Expense = {
@@ -41,6 +43,10 @@ export type Expense = {
   source: Source;
   items: LineItem[];
   createdAt: string;
+  /** The work trip it was captured during. Set once, so switching it to personal sticks. */
+  tripId?: string | null;
+  /** Receipt photos kept on the phone for claims (see services/photos). */
+  photoCount?: number;
 };
 
 /** Learned from the user's corrections. Always beats automatic guesses. */
@@ -116,6 +122,18 @@ export type AppState = {
   reminderOn: boolean;
   /** Categories the user gave single receipt items (by normalised name). Always beat the automatic guess. */
   itemRules: Record<string, Category>;
+  /** Work trips: everything captured between from and to counts as work. */
+  trips: Trip[];
+  /** When each claim was sent and paid back, by claim key ("trip:<id>" or "month:2026-12"). */
+  claims: Record<string, { sentAt?: string; paidAt?: string }>;
+};
+
+export type Trip = {
+  id: string;
+  name: string;
+  /** First and last day ("2026-12-08"). to is null while the trip is still going. */
+  from: string;
+  to: string | null;
 };
 
 export type Bill = {
@@ -133,11 +151,26 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {},
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {},
 });
 
 let counter = 0;
 export function newId(): string {
   counter += 1;
   return `${Date.now().toString(36)}-${counter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/**
+ * Loads saved data from any earlier version of the app. Nothing is ever wiped on an update:
+ * fields added later start empty, and everything the person already has is kept as it is.
+ */
+export function restoreState(raw: string | null): AppState {
+  if (!raw) return emptyState();
+  const saved = JSON.parse(raw) as Partial<AppState>;
+  const base = emptyState();
+  const out = { ...base, ...saved, profile: { ...base.profile, ...(saved.profile ?? {}) } } as AppState;
+  for (const k of Object.keys(base) as (keyof AppState)[]) {
+    if (out[k] === undefined || out[k] === null) (out as Record<string, unknown>)[k] = base[k];
+  }
+  return out;
 }

@@ -1,13 +1,13 @@
 import { daysInMonth, dayKey, Month, monthKey } from './month';
 import { ParsedReceipt } from './receipt';
 import { AppState, Category, Expense, OTHER } from './types';
+import { personalOnly, personalPence } from './work';
 
 /** Spending per London calendar day in a month (refunds come off, work is left out), keyed by day of month. */
 export function dailyTotals(expenses: Expense[], month: Month): Map<number, number> {
   const prefix = `${monthKey(month)}-`;
   const totals = new Map<number, number>();
-  for (const e of expenses) {
-    if (e.isWork) continue;
+  for (const e of personalOnly(expenses)) {
     const key = dayKey(new Date(e.occurredAt));
     if (!key.startsWith(prefix)) continue;
     const day = Number(key.slice(8));
@@ -57,8 +57,8 @@ export function groupByDay(expenses: Expense[]): { day: string; totalPence: numb
   for (const e of expenses) {
     const day = dayKey(new Date(e.occurredAt));
     const last = out[out.length - 1];
-    if (last && last.day === day) { last.expenses.push(e); last.totalPence += e.isWork ? 0 : e.amountPence; }
-    else out.push({ day, totalPence: e.isWork ? 0 : e.amountPence, expenses: [e] });
+    if (last && last.day === day) { last.expenses.push(e); last.totalPence += personalPence(e); }
+    else out.push({ day, totalPence: personalPence(e), expenses: [e] });
   }
   return out;
 }
@@ -102,7 +102,7 @@ export function categoriesIn(expenses: Expense[]): { category: Category; pence: 
   for (const e of expenses) {
     const c = e.category ?? OTHER;
     const row = by.get(c) ?? { category: c, pence: 0, count: 0 };
-    row.pence += e.isWork ? 0 : e.amountPence;
+    row.pence += personalPence(e);
     row.count += 1;
     by.set(c, row);
   }

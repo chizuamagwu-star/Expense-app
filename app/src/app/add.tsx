@@ -19,6 +19,7 @@ import { PhotoKind } from '@/domain/photoReading';
 import { readPhoto, syncSharedPrices } from '@/services/sharedServer';
 import { getState, update } from '@/state/store';
 import { DayPicker } from '@/components/RangePicker';
+import { savePhotos } from '@/services/photos';
 
 type Mode = 'choose' | PhotoKind | 'typed';
 
@@ -43,6 +44,8 @@ export default function AddScreen() {
   const [photo, setPhoto] = useState<{ uri: string; ratio: number } | null>(null);
   const [fullPhoto, setFullPhoto] = useState(false);
   const [photoCount, setPhotoCount] = useState(0);
+  // The photos themselves, kept on the phone with the purchase as evidence for work claims.
+  const [photoData, setPhotoData] = useState<string[]>([]);
   const [showDay, setShowDay] = useState(false);
   const [readOk, setReadOk] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -75,8 +78,10 @@ export default function AddScreen() {
     if (result.canceled || !result.assets?.length) return; // the choice buttons stay on screen
     const asset = result.assets[0];
     const first = append ? parsed : null;
-    if (append) setPhotoCount((n) => n + 1);
+    const dataUrl = asset.base64 ? `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}` : null;
+    if (append) { setPhotoCount((n) => n + 1); if (dataUrl) setPhotoData((d) => [...d, dataUrl]); }
     else {
+      setPhotoData(dataUrl ? [dataUrl] : []);
       setPhoto({ uri: asset.uri, ratio: asset.width && asset.height ? asset.width / asset.height : 3 / 4 });
       setPhotoCount(1); setParsed(null);
     }
@@ -120,7 +125,8 @@ export default function AddScreen() {
     const expense = mode === 'receipt' && parsed?.items.length
       ? receiptExpense({ ...parsed, totalPence: pence, merchant: shopName, merchantRaw: where.trim() || parsed.merchantRaw }, when())
       : manualExpense({ what: what.trim() || (mode === 'till-screen' ? 'Card payment' : mode === 'receipt' ? 'Shopping' : ''), pricePence: pence, where, occurredAt: when(), source });
-    update((s) => ({ ...s, expenses: [...s.expenses, applyItemRules(expense, s.itemRules)] }));
+    update((s) => ({ ...s, expenses: [...s.expenses, { ...applyItemRules(expense, s.itemRules), photoCount: isPhoto ? photoData.length : 0 }] }));
+    if (isPhoto) void savePhotos(expense.id, photoData);
     if (expense.items.some((i) => i.productKey)) void syncSharedPrices();
     router.back();
   }
@@ -165,7 +171,7 @@ export default function AddScreen() {
   }
 
   function backToChoices() {
-    setMode('choose'); setPhoto(null); setParsed(null); setReadNote(null); setReadOk(false); setEditing(null); setError(null);
+    setMode('choose'); setPhoto(null); setPhotoData([]); setParsed(null); setReadNote(null); setReadOk(false); setEditing(null); setError(null);
   }
 
   const isPhoto = mode === 'receipt' || mode === 'till-screen' || mode === 'item-photo';
@@ -206,7 +212,7 @@ export default function AddScreen() {
           </Pressable>
         </Modal>
       ) : null}
-      {isPhoto && photo && !reading ? <Button title="Retake photo" kind="plain" onPress={() => { setPhoto(null); setParsed(null); setReadOk(false); setReadNote(null); }} /> : null}
+      {isPhoto && photo && !reading ? <Button title="Retake photo" kind="plain" onPress={() => { setPhoto(null); setPhotoData([]); setParsed(null); setReadOk(false); setReadNote(null); }} /> : null}
 
       {reading && isPhoto ? (
         <Card style={st.readingCard}>

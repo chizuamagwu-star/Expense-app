@@ -1,6 +1,7 @@
 import { allocations, merchantName } from './breakdown';
 import { daysInMonth, dayKey, MONTH_NAMES, shiftDay } from './month';
 import { Category, Expense, OTHER } from './types';
+import { personalOnly } from './work';
 
 /** A period to look back over, London days, both ends included. */
 export type PeriodKind = 'week' | 'month' | 'quarter' | 'year' | 'custom';
@@ -111,8 +112,7 @@ export function barsFor(p: Period, expenses: Expense[]): Bar[] {
       m += 1; if (m > 12) { m = 1; y += 1; }
     }
   }
-  for (const e of expenses) {
-    if (e.isWork) continue;
+  for (const e of personalOnly(expenses)) {
     const d = dayKey(new Date(e.occurredAt));
     const b = buckets.find((x) => d >= x.from && d <= x.to);
     if (b) b.pence += e.amountPence;
@@ -133,8 +133,8 @@ export function gridLines(maxPence: number): number[] {
 /** Everything bought as items (from receipts and typed purchases) in a period, optionally in one category. */
 export function itemsIn(expenses: Expense[], p: Period, category?: Category | null): ItemTotal[] {
   const by = new Map<string, ItemTotal>();
-  for (const e of expenses) {
-    if (e.isWork || !inPeriod(e, p)) continue;
+  for (const e of personalOnly(expenses)) {
+    if (!inPeriod(e, p)) continue;
     for (const i of e.items) {
       const cat = i.category ?? e.category ?? OTHER;
       if (category && cat !== category) continue;
@@ -154,8 +154,8 @@ export const byPence = (a: ItemTotal, b: ItemTotal) => b.pence - a.pence || b.co
 
 function categoryTotals(expenses: Expense[], p: Period): Map<Category, number> {
   const by = new Map<Category, number>();
-  for (const e of expenses) {
-    if (e.isWork || !inPeriod(e, p)) continue;
+  for (const e of personalOnly(expenses)) {
+    if (!inPeriod(e, p)) continue;
     for (const a of allocations(e)) by.set(a.category, (by.get(a.category) ?? 0) + a.pence);
   }
   return by;
@@ -163,15 +163,15 @@ function categoryTotals(expenses: Expense[], p: Period): Map<Category, number> {
 
 /** Purchases at one shop in a period, newest first. */
 export function purchasesAt(expenses: Expense[], p: Period, shop: string): Expense[] {
-  return expenses.filter((e) => !e.isWork && inPeriod(e, p) && merchantName(e) === shop).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+  return personalOnly(expenses).filter((e) => inPeriod(e, p) && merchantName(e) === shop).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 }
 
 /** The first-glance summary for a period. Work expenses are left out; refunds come off. */
 export function insights(expenses: Expense[], p: Period): Insights {
-  const mine = expenses.filter((e) => !e.isWork && inPeriod(e, p));
+  const mine = personalOnly(expenses).filter((e) => inPeriod(e, p));
   const totalPence = mine.reduce((t, e) => t + e.amountPence, 0);
   const prev = shiftPeriod(p, -1);
-  const previousPence = expenses.filter((e) => !e.isWork && inPeriod(e, prev)).reduce((t, e) => t + e.amountPence, 0);
+  const previousPence = personalOnly(expenses).filter((e) => inPeriod(e, prev)).reduce((t, e) => t + e.amountPence, 0);
   const now = categoryTotals(expenses, p);
   const before = categoryTotals(expenses, prev);
   const positive = [...now.values()].filter((v) => v > 0).reduce((t, v) => t + v, 0);
@@ -201,4 +201,29 @@ export const LAST_WEEK_URL = '/insights?week=last';
 export function startPeriod(day: string, week?: string | string[]): Period {
   const p = periodFor('week', day);
   return week === 'last' ? shiftPeriod(p, -1) : p;
+}
+
+export type ShopStats = { count: number; totalPence: number; averagePence: number; categories: { category: Category; pence: number; share: number }[] };
+
+/** One shop at a glance: how many purchases, total, average per purchase, and which categories it counts under. */
+export function shopStats(list: Expense[]): ShopStats {
+  const totalPence = list.reduce((t, e) => t + e.amountPence, 0);
+  const by = new Map<Category, number>();
+  for (const e of list) for (const a of allocations(e)) by.set(a.category, (by.get(a.category) ?? 0) + a.pence);
+  const categories = [...by.entries()].filter(([, p]) => p !== 0).map(([category, pence]) => ({ category, pence, share: totalPence > 0 ? pence / totalPence : 0 }))
+    .sort((a, b) => b.pence - a.pence);
+  return { count: list.length, totalPence, averagePence: list.length ? Math.round(totalPence / list.length) : 0, categories };
+}
+
+/** Every purchase at one shop, ever, newest first (your own part only). */
+export const allPurchasesAt = (expenses: Expense[], shop: string): Expense[] =>
+  personalOnly(expenses).filter((e) => merchantName(e) === shop).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+
+/** A period as route params, for opening detail pages. */
+export const periodParams = (p: Period) => ({ kind: p.kind, from: p.from, to: p.to });
+
+/** Which visit to this shop a purchase was (1 for the first), counting only your own purchases. */
+export function visitNumber(expenses: Expense[], e: Expense): number {
+  const shop = merchantName(e);
+  return personalOnly(expenses).filter((x) => merchantName(x) === shop && (x.occurredAt < e.occurredAt || (x.occurredAt === e.occurredAt && x.id <= e.id))).length;
 }

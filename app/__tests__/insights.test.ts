@@ -1,4 +1,4 @@
-import { barsFor, byPence, customPeriod, insights, itemsIn, periodFor, periodLabel, purchasesAt, shiftPeriod, startPeriod, gridLines } from '@/domain/insights';
+import { barsFor, byPence, customPeriod, insights, itemsIn, periodFor, periodLabel, purchasesAt, shiftPeriod, startPeriod, gridLines, allPurchasesAt, shopStats, visitNumber } from '@/domain/insights';
 import { expense, item } from '../test-support/helpers';
 
 test('periods: week Monday to Sunday, month, 3 months, year, custom', () => {
@@ -83,4 +83,18 @@ test('grid lines are round £ amounts reaching past the tallest bar', () => {
   expect(gridLines(3000)).toEqual([0, 1000, 2000, 3000]);
   expect(gridLines(5450)).toEqual([0, 2000, 4000, 6000]);
   expect(gridLines(86700)).toEqual([0, 50000, 100000]);
+});
+
+test('a shop at a glance: purchases, total, average and categories', () => {
+  const tesco = allPurchasesAt(list, 'Tesco');
+  expect(tesco.map((e) => e.id)).toEqual(['t2', 't1']);
+  const s = shopStats(tesco);
+  expect(s).toMatchObject({ count: 2, totalPence: 4000, averagePence: 2000 });
+  expect(s.categories.map((c) => [c.category, c.pence, Math.round(c.share * 100)])).toEqual([['Groceries', 3600, 90], ['Eating out', 400, 10]]);
+  expect(shopStats([])).toEqual({ count: 0, totalPence: 0, averagePence: 0, categories: [] });
+});
+
+test('which visit to a shop a purchase was', () => {
+  expect(visitNumber(list, list.find((e) => e.id === 't1')!)).toBe(1);
+  expect(visitNumber(list, list.find((e) => e.id === 't2')!)).toBe(2);
 });

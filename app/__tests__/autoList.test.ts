@@ -5,8 +5,9 @@ import { receiptExpense } from '@/domain/manualEntry';
 import { emptyState } from '../test-support/helpers';
 
 const l = (name: string, pricePence: number, quantity = 1, product?: string) => ({ name, pricePence, quantity, ...(product ? { product } : {}) });
+// createdAt is pinned to the receipt day so the test doesn't depend on today's real date.
 const shop = (merchant: string, day: string, items: ReturnType<typeof l>[]) =>
-  receiptExpense({ merchant, merchantRaw: merchant.toUpperCase(), totalPence: null, date: day, items }, new Date(`${day}T11:00:00Z`));
+  ({ ...receiptExpense({ merchant, merchantRaw: merchant.toUpperCase(), totalPence: null, date: day, items }, new Date(`${day}T11:00:00Z`)), createdAt: `${day}T11:00:00Z` });
 
 const sainsburys = shop('Sainsbury’s', '2026-12-06', [
   l('SNS SEMI SKIM MILK', 330, 2, 'Sainsbury’s semi skimmed milk 2 pints'), l('HOVIS WHITE', 140, 1, 'Hovis white bread 800g'),

@@ -1,5 +1,6 @@
 import { normaliseItemName } from './grocery';
 import { Expense } from './types';
+import { personalOnly } from './work';
 
 export type PriceSuggestion = {
   pricePence: number;
@@ -86,8 +87,8 @@ export function cheaperElsewhere(
 export function recentProducts(expenses: Expense[], now: Date, days = 30, limit = 10): { productKey: string; itemName: string; unitPence: number; shop: string | null }[] {
   const since = now.getTime() - days * 86_400_000;
   const seen = new Map<string, { productKey: string; itemName: string; unitPence: number; shop: string | null; at: string }>();
-  for (const e of expenses) {
-    if (e.isWork || Date.parse(e.occurredAt) < since) continue;
+  for (const e of personalOnly(expenses)) {
+    if (Date.parse(e.occurredAt) < since) continue;
     for (const i of e.items) {
       if (!i.productKey || i.pricePence <= 0) continue;
       const prev = seen.get(i.productKey);

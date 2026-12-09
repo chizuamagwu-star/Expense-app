@@ -1,10 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { visitNumber } from '@/domain/insights';
+import { ShopLine } from '@/components/ShopSheet';
 import { withRule } from '@/domain/categoriser';
 import { deleteExpense, editExpense } from '@/domain/days';
 import { itemCategory, moveItem, receiptCategories, removeBoughtItem } from '@/domain/itemMoves';
+import * as ImagePicker from 'expo-image-picker';
 import { AddBought } from '@/components/AddBought';
+import { allLinesWork, personalPence, setLineWork, setPurchaseWork, workPence } from '@/domain/work';
+import { addPhoto, deletePhotos } from '@/services/photos';
 import { DayPicker } from '@/components/RangePicker';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
@@ -22,13 +27,23 @@ export default function EditExpense() {
   const [shop, setShop] = useState(e?.merchant ?? '');
   const [category, setCategory] = useState(e?.category ?? null);
   const [when, setWhen] = useState(e ? new Date(e.occurredAt) : new Date());
-  const [isWork, setIsWork] = useState(e?.isWork ?? false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [movingItem, setMovingItem] = useState<string | null>(null);
   const [showWhole, setShowWhole] = useState(false);
   const [pickingDay, setPickingDay] = useState(false);
+
+  const trip = e?.tripId ? state.trips.find((t) => t.id === e.tripId) : null;
+
+  async function attachPhoto() {
+    if (!e) return;
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5, base64: true });
+    const a = r.canceled ? null : r.assets?.[0];
+    if (!a?.base64) return;
+    const n = await addPhoto(e.id, `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}`);
+    update((s) => ({ ...s, expenses: s.expenses.map((x) => (x.id === e.id ? { ...x, photoCount: n } : x)) }));
+  }
 
   if (!e) return <Screen><Muted>This purchase has been deleted.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
 
@@ -40,9 +55,9 @@ export default function EditExpense() {
     const signed = amount.trim().startsWith('-') ? -pence : pence;
     const merchant = shop.trim() || null;
     update((s) => {
-      let next = editExpense(s, e!.id, { amountPence: signed, merchant, category, isWork, occurredAt: when.toISOString() });
+      let next = editExpense(s, e!.id, { amountPence: signed, merchant, category, occurredAt: when.toISOString() });
       // Your correction is remembered for this shop, and always beats the automatic guess.
-      if (merchant && category && category !== e!.category) next = { ...next, rules: withRule(next.rules, merchant, category, isWork) };
+      if (merchant && category && category !== e!.category) next = { ...next, rules: withRule(next.rules, merchant, category, e!.isWork) };
       return next;
     });
     router.back();
@@ -53,6 +68,7 @@ export default function EditExpense() {
       <Stack.Screen options={{ title: 'Purchase' }} />
       <Field label="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
       <Field label="Where?" placeholder="Shop" value={shop} onChangeText={setShop} />
+      <ShopLine e={e} visit={e.isWork && !personalPence(e) ? 0 : visitNumber(state.expenses, e)} />
       <Label>When?</Label>
       <View style={st.dayRow}>
         <Pressable accessibilityLabel="Day before" onPress={() => moveDay(-1)}><Text style={st.arrow}>‹</Text></Pressable>
@@ -82,11 +98,21 @@ export default function EditExpense() {
           </View>
         </>
       )}
-      <Card>
+      <Card style={{ gap: 6 }}>
         <View style={st.dayRow}>
-          <View style={{ flex: 1 }}><Title>Work expense</Title><Muted>Doesn’t count towards your limit</Muted></View>
-          <Switch value={isWork} onValueChange={setIsWork} trackColor={{ true: colours.accent }} />
+          <View style={{ flex: 1 }}>
+            <Title>Work expense</Title>
+            <Muted>{e.tripId && trip ? `On your trip: ${trip.name}` : 'Goes on a claim, not your limit'}</Muted>
+          </View>
+          <Switch accessibilityLabel="Work expense" value={e.isWork} trackColor={{ true: colours.accent }}
+            onValueChange={(on) => update((s) => ({ ...s, expenses: s.expenses.map((x) => (x.id === e.id ? { ...setPurchaseWork(x, on), tripId: x.tripId ?? null } : x)) }))} />
         </View>
+        {e.isWork ? (
+          <Text style={st.split}>Claim {format(money(workPence(e)))} · Yours {format(money(personalPence(e)))} · Receipt total {format(money(e.amountPence))}</Text>
+        ) : null}
+        {e.isWork && !(e.photoCount ?? 0) ? (
+          <Pressable accessibilityRole="button" onPress={attachPhoto}><Text style={st.link}>🧾 Add a receipt photo for the claim</Text></Pressable>
+        ) : e.isWork ? <Muted>🧾 Receipt photo kept for the claim{(e.photoCount ?? 0) > 1 ? ` (${e.photoCount})` : ''}</Muted> : null}
       </Card>
       {e.items.length ? (() => {
         const split = receiptCategories(e);
@@ -110,6 +136,14 @@ export default function EditExpense() {
                 })}
               </View>
             ) : null}
+            {e.isWork ? (
+              <View style={st.dayRow}>
+                <Muted>Switch off anything you paid for yourself.</Muted>
+                {e.items.some((i) => i.isWork === false) ? (
+                  <Pressable accessibilityRole="button" onPress={() => update((s) => allLinesWork(s, e.id))}><Text style={st.link}>All work</Text></Pressable>
+                ) : null}
+              </View>
+            ) : null}
             <Muted>Tap an item to move it to another category or remove it.</Muted>
             {shown.map((i) => {
               const cat = itemCategory(e, i.id);
@@ -122,6 +156,19 @@ export default function EditExpense() {
                     </View>
                     <Text style={st.itemText}>{i.pricePence === 0 ? 'no price' : format(money(i.pricePence))}</Text>
                   </Pressable>
+                  {e.isWork ? (
+                    <View style={st.workRow}>
+                      {([[true, 'Work'], [false, 'Mine']] as const).map(([w, label]) => {
+                        const on = (i.isWork !== false) === w;
+                        return (
+                          <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${i.product ?? i.name}: ${label}`} accessibilityState={{ selected: on }}
+                            onPress={() => update((s) => setLineWork(s, e.id, i.id, w))} style={[st.wm, on && (w ? st.wmWork : st.wmMine)]}>
+                            <Text style={[st.wmText, on && { color: 'white' }]}>{label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
                   {movingItem === i.id ? (
                     <View style={[st.chips, { paddingTop: 6 }]}>
                       {CATEGORIES.map((c) => (
@@ -162,7 +209,7 @@ export default function EditExpense() {
         <Card style={{ gap: 8, borderColor: colours.danger }}>
           <Title>Delete this purchase?</Title>
           <Muted>It comes off your spending and can’t be brought back.</Muted>
-          <Button title="Yes, delete it" onPress={() => { update((s) => deleteExpense(s, e.id)); router.back(); }} />
+          <Button title="Yes, delete it" onPress={() => { update((s) => deleteExpense(s, e.id)); void deletePhotos(e.id); router.back(); }} />
           <Button title="Keep it" kind="plain" onPress={() => setConfirmDelete(false)} />
         </Card>
       ) : (
@@ -184,5 +231,11 @@ const st = StyleSheet.create({
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   itemBlock: { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   link: { color: colours.accent, fontWeight: '600', fontSize: 14, paddingTop: 4 },
+  split: { fontSize: 15, fontWeight: '700', color: colours.text },
+  workRow: { flexDirection: 'row', gap: 6, paddingTop: 6 },
+  wm: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colours.line },
+  wmWork: { backgroundColor: '#257de0', borderColor: '#257de0' },
+  wmMine: { backgroundColor: colours.muted, borderColor: colours.muted },
+  wmText: { fontSize: 13, fontWeight: '600', color: colours.text },
   itemText: { fontSize: 15, color: colours.text, flexShrink: 1 },
 });

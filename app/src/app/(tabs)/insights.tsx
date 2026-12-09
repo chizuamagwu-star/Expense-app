@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { customPeriod, insights, Period, PeriodKind, periodFor, periodLabel, shiftPeriod, startPeriod } from '@/domain/insights';
+import { customPeriod, insights, Period, PeriodKind, periodFor, periodLabel, periodParams, shiftPeriod, startPeriod } from '@/domain/insights';
 import { format, money } from '@/domain/money';
 import { dayKey } from '@/domain/month';
 import { Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { RangePicker } from '@/components/RangePicker';
 import { SpendingBars, SpendingRing } from '@/components/Charts';
+import { useShopSheet } from '@/components/ShopSheet';
 import { colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
 
@@ -14,7 +15,7 @@ const KINDS: [PeriodKind, string][] = [['week', 'Week'], ['month', 'Month'], ['q
 const CAPTION: Record<PeriodKind, string> = { week: 'this week', month: 'this month', quarter: 'in 3 months', year: 'this year', custom: 'in these dates' };
 const PREV: Record<PeriodKind, string> = { week: 'last week', month: 'last month', quarter: 'the 3 months before', year: 'last year', custom: 'the same length before' };
 
-export const periodParams = (p: Period) => ({ kind: p.kind, from: p.from, to: p.to });
+
 
 export default function InsightsScreen() {
   const state = useAppState();
@@ -24,6 +25,7 @@ export default function InsightsScreen() {
   const [seenWeek, setSeenWeek] = useState(week);
   if (week !== seenWeek) { setSeenWeek(week); if (week) setPeriod(startPeriod(dayKey(new Date()), week)); }
   const [picking, setPicking] = useState(false);
+  const openShop = useShopSheet();
   const r = useMemo(() => insights(state.expenses, period), [state.expenses, period]);
   const today = dayKey(new Date());
   const canGoForward = shiftPeriod(period, 1).from <= today;
@@ -94,7 +96,7 @@ export default function InsightsScreen() {
           <Label>Top shops</Label>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {r.shops.slice(0, 5).map((s, n) => (
-              <Pressable key={s.name} accessibilityRole="button" onPress={() => router.push({ pathname: '/insights/shop', params: { name: s.name, ...periodParams(period) } })} style={[st.row, n > 0 && st.line]}>
+              <Pressable key={s.name} accessibilityRole="button" onPress={() => openShop(s.name)} style={[st.row, n > 0 && st.line]}>
                 <View style={{ flex: 1 }}><Text style={st.name}>{s.name}</Text><Muted>{s.count} {s.count === 1 ? 'visit' : 'visits'}</Muted></View>
                 <Text style={st.name}>{format(money(s.pence))} ›</Text>
               </Pressable>

@@ -3,6 +3,7 @@ import { ukMerchants } from './merchants';
 import { parseQuickAdd, QuickAddError } from './quickAdd';
 import { daysInMonth, dayKey, monthKey, monthOf, previousDayKey, ukDateParts, ukHour } from './month';
 import { AppState, Bill, Category, Expense, newId } from './types';
+import { personalOnly } from './work';
 
 /** From this hour (London) the app asks about today; before it, about yesterday if that went unanswered. */
 export const EVENING_HOUR = 22;
@@ -52,7 +53,7 @@ export function usualFor(state: AppState, optionId: string, now: Date): { mercha
   const option = CHECK_IN_OPTIONS.find((o) => o.id === optionId);
   if (!option || optionId === 'bills') return null;
   const since = now.getTime() - 60 * 86400000;
-  const recent = state.expenses.filter((e) => !e.isWork && e.category === option.category && e.amountPence > 0 && new Date(e.occurredAt).getTime() >= since);
+  const recent = personalOnly(state.expenses).filter((e) => e.category === option.category && e.amountPence > 0 && new Date(e.occurredAt).getTime() >= since);
   if (!recent.length) return null;
   const counts = new Map<string, number>();
   for (const e of recent) if (e.merchant) counts.set(e.merchant, (counts.get(e.merchant) ?? 0) + 1);

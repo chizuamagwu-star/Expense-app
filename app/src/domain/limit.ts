@@ -1,6 +1,7 @@
 import { format, money, Money } from './money';
 import { daysInMonth, Month, monthKey, monthOf, compareMonths, parseMonthKey, ukDateParts } from './month';
 import { AppState, Budget, Category, Expense } from './types';
+import { personalOnly } from './work';
 
 export type LimitStatus = {
   month: Month;
@@ -68,8 +69,8 @@ export function expensesIn(expenses: Expense[], month: Month): Expense[] {
 
 /** Spending that counts against the limit: work expenses are left out, refunds reduce it. */
 export function spentIn(expenses: Expense[], month: Month, category: Category | null = null): Money {
-  const pence = expensesIn(expenses, month)
-    .filter((e) => !e.isWork && (category === null || e.category === category))
+  const pence = expensesIn(personalOnly(expenses), month)
+    .filter((e) => (category === null || e.category === category))
     .reduce((t, e) => t + e.amountPence, 0);
   return money(pence);
 }
