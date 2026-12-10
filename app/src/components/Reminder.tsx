@@ -31,7 +31,7 @@ export function useReminderSync() {
   const state = useAppState();
   const due = checkInDue(state, new Date());
   const answered = Object.keys(state.checkIns).length;
-  useEffect(() => { void syncReminders(getState()); }, [answered, state.reminderOn]);
+  useEffect(() => { void syncReminders(getState()); }, [answered, state.reminderOn, state.trips]);
   useEffect(() => { if (!due) void clearBadge(); }, [due?.day]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onNotificationTap((url) => router.push(url as Href)), []);
 }

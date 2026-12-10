@@ -3,6 +3,7 @@
 import * as Notifications from 'expo-notifications';
 import { upcomingReminders } from '@/domain/checkIn';
 import { LAST_WEEK_URL } from '@/domain/insights';
+import { eveningReminder } from '@/domain/work';
 import { AppState } from '@/domain/types';
 
 export type ReminderResult = { ok: true } | { ok: false; reason: 'denied' | 'unsupported' | 'addToHomeScreen' | 'failed' };
@@ -43,9 +44,10 @@ export async function syncReminders(state: AppState): Promise<void> {
     await clearScheduled();
     if (!state.reminderOn) return;
     for (const at of upcomingReminders(state, new Date())) {
+      const m = eveningReminder(state, at);
       await Notifications.scheduleNotificationAsync({
         identifier: `${ID}${at.toISOString().slice(0, 10)}`,
-        content: { title: 'Did you forget anything today?', body: 'TfL, a quick bite, a bill… add it in two taps.', badge: 1, data: { url: '/' } },
+        content: { title: m.title, body: m.body, badge: 1, data: { url: m.url } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
       });
     }

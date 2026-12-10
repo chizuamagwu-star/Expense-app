@@ -128,6 +128,8 @@ export type AppState = {
   claims: Record<string, { sentAt?: string; paidAt?: string }>;
   /** One-off data updates already applied to this person's saved data, so each runs once. */
   migrations: string[];
+  /** Which side of the app is showing: your own money, or work. New spending goes to this side. */
+  view: 'personal' | 'work';
 };
 
 export type Trip = {
@@ -153,7 +155,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [],
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [], view: 'personal',
 });
 
 let counter = 0;

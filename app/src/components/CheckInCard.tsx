@@ -8,36 +8,6 @@ import { Button, Card, Muted, Title } from '@/components/ui';
 import { ReminderPrompt } from '@/components/Reminder';
 import { colours } from '@/components/theme';
 import { getState, update, useAppState } from '@/state/store';
-import { merchantName } from '@/domain/breakdown';
-import { setPurchaseWork, tripSpendsOn, workPence } from '@/domain/work';
-
-/** On a trip day: "Anything here that was yours?" with a Work / Mine switch per purchase. */
-function TripCheck({ day }: { day: string }) {
-  const state = useAppState();
-  const spends = tripSpendsOn(state, day);
-  if (!spends.length) return null;
-  const set = (id: string, work: boolean) => update((s) => ({ ...s, expenses: s.expenses.map((x) => (x.id === id ? setPurchaseWork(x, work) : x)) }));
-  return (
-    <View style={st.trip}>
-      <Text style={st.tripTitle}>🧳 Trip spends: anything here that was yours?</Text>
-      {spends.map((e) => (
-        <View key={e.id} style={st.tripRow}>
-          <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push({ pathname: '/expense/[id]', params: { id: e.id } })}>
-            <Text style={st.tripName}>{merchantName(e)} · {format(money(e.amountPence))}</Text>
-            {e.isWork && workPence(e) !== e.amountPence ? <Muted>Claiming {format(money(workPence(e)))}</Muted> : e.items.length > 1 ? <Muted>Split items ›</Muted> : null}
-          </Pressable>
-          {([[true, 'Work'], [false, 'Mine']] as const).map(([w, label]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${merchantName(e)}: ${label}`} accessibilityState={{ selected: e.isWork === w }}
-              onPress={() => set(e.id, w)} style={[st.wm, e.isWork === w && (w ? st.wmWork : st.wmMine)]}>
-              <Text style={[st.wmText, e.isWork === w && { color: 'white' }]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** "Did you forget anything?" From 10pm about today; the next morning about yesterday if it went unanswered. */
 export function CheckInCard() {
   const state = useAppState();
@@ -92,7 +62,6 @@ export function CheckInCard() {
         <Title>{title}</Title>
         <Muted>{ask.when === 'yesterday' ? `${dayTitle(new Date(`${ask.day}T12:00:00Z`))}. ` : ''}Things like TfL or bills often show up later.</Muted>
       </View>
-      <TripCheck day={ask.day} />
       {added.length ? <Text style={st.added}>✓ Added {added.join(', ')}</Text> : null}
       <View style={st.chips}>
         {[...CHECK_IN_OPTIONS, { id: 'other', label: 'Something else', icon: '✏️' }].map((o) => (
@@ -124,14 +93,6 @@ export function CheckInCard() {
 }
 
 const st = StyleSheet.create({
-  trip: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: '#EAF2FB' },
-  tripTitle: { fontSize: 15, fontWeight: '700', color: colours.text },
-  tripRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tripName: { fontSize: 15, color: colours.text },
-  wm: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
-  wmWork: { backgroundColor: '#257de0', borderColor: '#257de0' },
-  wmMine: { backgroundColor: colours.muted, borderColor: colours.muted },
-  wmText: { fontSize: 13, fontWeight: '600', color: colours.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
   chipOn: { backgroundColor: colours.accent, borderColor: colours.accent },

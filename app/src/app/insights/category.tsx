@@ -6,20 +6,21 @@ import { format, money } from '@/domain/money';
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { categoryIcons, colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
+import { workOnly } from '@/domain/work';
 
 /** Everything bought in one category over a period, most bought or most spent first. */
 export default function InsightsCategory() {
-  const q = useLocalSearchParams<{ name: string; kind: PeriodKind; from: string; to: string }>();
+  const q = useLocalSearchParams<{ name: string; kind: PeriodKind; from: string; to: string; side?: string }>();
   const period: Period = { kind: q.kind, from: q.from, to: q.to };
   const state = useAppState();
   const [sort, setSort] = useState<'count' | 'pence'>('count');
-  const items = useMemo(() => itemsIn(state.expenses, period, q.name).sort(sort === 'count' ? byCount : byPence), [state.expenses, q.name, q.from, q.to, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => itemsIn(q.side === 'work' ? workOnly(state.expenses) : state.expenses, period, q.name).sort(sort === 'count' ? byCount : byPence), [state.expenses, q.name, q.from, q.to, q.side, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = items.reduce((t, i) => t + i.pence, 0);
   return (
     <Screen>
       <Stack.Screen options={{ title: q.name }} />
       <Card>
-        <Muted>{categoryIcons[q.name] ?? ''} {q.name} · {periodLabel(period)}</Muted>
+        <Muted>{q.side === 'work' ? '💼 Work · ' : ''}{categoryIcons[q.name] ?? ''} {q.name} · {periodLabel(period)}</Muted>
         <Title>{items.length} different {items.length === 1 ? 'item' : 'items'} · {format(money(total))}</Title>
       </Card>
       <View style={st.switch}>

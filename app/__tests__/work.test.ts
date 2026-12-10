@@ -1,8 +1,9 @@
-import { insights, periodFor } from '@/domain/insights';
+import { insights, itemsIn, periodFor } from '@/domain/insights';
 import { spentIn } from '@/domain/limit';
 import {
+  eveningReminder,
   activeTrip, allLinesWork, claimCsv, claimStatus, claimHtml, claimsList, deleteTrip, endTrip, markPaid, markSent, personalOnly,
-  personalPence, setLineWork, setPurchaseWork, startTrip, syncTrips, tripSpendsOn, unpaidClaims, usuallyPersonal, workPence,
+  openingView, personalPence, placeNew, setLineWork, setPurchaseWork, startTrip, syncTrips, tripDays, tripSpendsOn, unpaidClaims, usuallyPersonal, workInsights, workOnly, workPence,
 } from '@/domain/work';
 import { emptyState, expense, item } from '../test-support/helpers';
 
@@ -108,4 +109,58 @@ test('the claim document lists only claimed items and never names personal ones'
   expect(csv[2]).toBe('2026-12-08,Tesco,Groceries,Sandwich; Water 1.5L; Notebook,18.40,30.90,12.50');
   expect(csv[3]).toBe(',,,Total,63.40,,');
   expect(claimCsv(c)).not.toMatch(/Marlboro/);
+});
+
+test('new spending goes to the side you are on', () => {
+  let s = startTrip(base, 'Manchester', '2026-12-08', now);
+  const add = (st: typeof s, id: string, view: 'personal' | 'work') => placeNew(st, { ...st, view, expenses: [...st.expenses, expense({ id, amountPence: 900, occurredAt: '2026-12-09T20:00:00Z', items: [item('Wine', 900)] })] }, now);
+  s = add(s, 'dinner', 'personal');
+  expect(s.expenses.find((e) => e.id === 'dinner')).toMatchObject({ isWork: false, tripId: null });
+  s = syncTrips(s, now);
+  expect(s.expenses.find((e) => e.id === 'dinner')!.isWork).toBe(false); // the trip never takes it
+  s = add(s, 'taxi', 'work');
+  expect(s.expenses.find((e) => e.id === 'taxi')).toMatchObject({ isWork: true, tripId: s.trips[0].id });
+  expect(workPence(s.expenses.find((e) => e.id === 'taxi')!)).toBe(0); // wine starts as Mine
+  // With no trip going: Work makes a one-off work spend, Personal leaves it for a backdated trip to pick up.
+  const plain = { ...emptyState() };
+  const w = placeNew(plain, { ...plain, view: 'work' as const, expenses: [expense({ id: 'x', amountPence: 500, occurredAt: '2026-12-09T09:00:00Z' })] }, now);
+  expect(w.expenses[0]).toMatchObject({ isWork: true, tripId: null });
+  const p = placeNew(plain, { ...plain, expenses: [expense({ id: 'y', amountPence: 500, occurredAt: '2026-12-09T09:00:00Z' })] }, now);
+  expect(p.expenses[0].tripId).toBeUndefined();
+});
+
+test('opens on Work during a trip; trip days newest first', () => {
+  expect(openingView(base, now)).toBe('personal');
+  const s = startTrip(base, 'Manchester', '2026-12-08', now);
+  expect(openingView(s, now)).toBe('work');
+  expect(tripDays(s, s.trips[0].id).map((d) => [d.day, d.workPence, d.expenses.map((e) => e.id)])).toEqual([['2026-12-08', 4500 + 1840, ['train', 'shop']]]);
+});
+
+test('work insights: totals, categories, shops, trips, owed and paid back', () => {
+  let s = startTrip(base, 'Manchester', '2026-12-08', now);
+  s = { ...s, expenses: [...s.expenses, { ...expense({ id: 'lunch', amountPence: 2400, occurredAt: '2026-12-02T13:00:00Z', merchant: 'Dishoom', category: 'Eating out' }), isWork: true, tripId: null }] };
+  let r = workInsights(s, '2026-12-01', '2026-12-31', now);
+  expect(r).toMatchObject({ totalPence: 1840 + 4500 + 2400, owedPence: 8740, paidBackPence: 0 });
+  expect(r.categories.map((c) => [c.category, c.pence])).toEqual([['Travel', 4500], ['Eating out', 2400], ['Groceries', 1840]]);
+  expect(r.trips).toEqual([{ key: `trip:${s.trips[0].id}`, name: 'Manchester', pence: 6340 }]);
+  expect(r.shops[0]).toEqual({ name: 'Avanti', pence: 4500, count: 1 });
+  s = markPaid(markSent(s, `trip:${s.trips[0].id}`, now), `trip:${s.trips[0].id}`, true, now);
+  r = workInsights(s, '2026-12-01', '2026-12-31', now);
+  expect([r.owedPence, r.paidBackPence]).toEqual([2400, 6340]);
+});
+
+test('work items for the Work side of Insights', () => {
+  const s = startTrip(base, 'Manchester', '2026-12-08', now);
+  const w = workOnly(s.expenses);
+  expect(w.map((e) => [e.id, e.amountPence])).toEqual([['shop', 1840], ['train', 4500]]);
+  expect(itemsIn(w, periodFor('week', '2026-12-09')).map((i) => i.name)).toEqual(['Sandwich', 'Water 1.5L', 'Notebook']);
+  expect(insights(w, periodFor('week', '2026-12-09')).totalPence).toBe(6340);
+});
+
+test('the 10pm reminder asks about the trip on trip days and opens the Work side', () => {
+  const s = { ...emptyState(), trips: [{ id: 't1', name: 'Leeds visit', from: '2026-12-08', to: '2026-12-09' }] };
+  expect(eveningReminder(s, new Date('2026-12-09T22:00:00Z'))).toMatchObject({ title: "Check today's trip spends", url: '/?side=work' });
+  expect(eveningReminder(s, new Date('2026-12-10T22:00:00Z'))).toMatchObject({ title: 'Did you forget anything today?', url: '/' });
+  const open = { ...s, trips: [{ id: 't2', name: 'Paris', from: '2026-12-10', to: null }] };
+  expect(eveningReminder(open, new Date('2026-12-12T22:00:00Z')).body).toContain('Paris');
 });

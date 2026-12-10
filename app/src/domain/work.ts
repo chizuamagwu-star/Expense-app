@@ -39,6 +39,16 @@ export function personalOnly(expenses: Expense[]): Expense[] {
   return out;
 }
 
+/** The other side: only the work part of each work purchase, shaped like ordinary spending so the Insights charts can show it. */
+export function workOnly(expenses: Expense[]): Expense[] {
+  const out: Expense[] = [];
+  for (const e of expenses) {
+    if (!e.isWork || workPence(e) === 0) continue;
+    out.push({ ...e, isWork: false, amountPence: workPence(e), items: e.items.filter(isWorkLine).map((l) => ({ ...l, isWork: undefined })) });
+  }
+  return out;
+}
+
 /** Makes a purchase work (lines like cigarettes start as "Mine") or personal again. */
 export function setPurchaseWork(e: Expense, work: boolean): Expense {
   if (!work) return { ...e, isWork: false, items: e.items.map((l) => ({ ...l, isWork: undefined })) };
@@ -87,7 +97,43 @@ export function deleteTrip(state: AppState, tripId: string): AppState {
 }
 
 /**
- * Puts new purchases made during a trip on it, as work. Runs after every change. Each purchase is placed
+ * New spending goes to the side you're on. On Work it's a work purchase (on the trip, if one is going);
+ * on Personal during a trip it's marked as yours so the trip never takes it. Run on every change with the
+ * state before and after; purchases added automatically (regular bills) are left alone.
+ */
+export function placeNew(before: AppState, after: AppState, now: Date): AppState {
+  const old = new Set(before.expenses.map((e) => e.id));
+  const fresh = after.expenses.filter((e) => !old.has(e.id) && e.tripId === undefined && e.note !== 'Regular bill');
+  if (!fresh.length) return after;
+  const trip = activeTrip(after, now);
+  const ids = new Set(fresh.map((e) => e.id));
+  return {
+    ...after,
+    expenses: after.expenses.map((e) => {
+      if (!ids.has(e.id)) return e;
+      if (after.view === 'work') return { ...setPurchaseWork(e, true), tripId: trip && dayKey(new Date(e.occurredAt)) >= trip.from ? trip.id : null };
+      return trip ? { ...e, tripId: null } : e;
+    }),
+  };
+}
+
+/** The side the app opens on: Work while a trip is going, otherwise Personal. */
+export const openingView = (state: AppState, now: Date): 'personal' | 'work' => (activeTrip(state, now) ? 'work' : 'personal');
+
+/** A trip's purchases by day, newest day first, for the Work side. */
+export function tripDays(state: AppState, tripId: string): { day: string; workPence: number; expenses: Expense[] }[] {
+  const by = new Map<string, Expense[]>();
+  for (const e of state.expenses) {
+    if (e.tripId !== tripId) continue;
+    const d = dayKey(new Date(e.occurredAt));
+    by.set(d, [...(by.get(d) ?? []), e]);
+  }
+  return [...by.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([day, list]) => ({ day, workPence: list.reduce((t, e) => t + workPence(e), 0), expenses: list.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)) }));
+}
+
+/**
+ * Puts purchases made during a trip on it, as work. Runs after every change. Each purchase is placed
  * only once (tripId is set), so switching one back to personal sticks. Regular bills are never trip spends.
  */
 export function syncTrips(state: AppState, now: Date): AppState {
@@ -175,6 +221,47 @@ const shortDay = (day: string) => { const d = new Date(`${day}T12:00:00Z`); retu
 export const claimStatus = (c: Claim): string =>
   c.paidAt ? `✓ Paid back ${shortDay(c.paidAt.slice(0, 10))}` : c.sentAt ? `Sent ${shortDay(c.sentAt.slice(0, 10))} · waiting to be paid` : c.ongoing ? 'Trip still going' : 'Ready to send';
 
+// ---- Work insights ----
+
+export type WorkInsights = {
+  totalPence: number;
+  owedPence: number;
+  paidBackPence: number;
+  categories: { category: string; pence: number; share: number }[];
+  shops: { name: string; pence: number; count: number }[];
+  trips: { name: string; pence: number; key: string }[];
+};
+
+/** Work spending in a period, lighter than personal Insights: totals, categories, shops, trips, and what's still owed. */
+export function workInsights(state: AppState, from: string, to: string, now: Date): WorkInsights {
+  const inP = (e: Expense) => { const d = dayKey(new Date(e.occurredAt)); return d >= from && d <= to; };
+  const work = state.expenses.filter((e) => e.isWork && workPence(e) !== 0 && inP(e));
+  const paid = new Set(claimsList(state, now).filter((c) => c.paidAt).map((c) => c.key));
+  const cats = new Map<string, number>(), shops = new Map<string, { pence: number; count: number }>(), trips = new Map<string, number>();
+  let total = 0, paidBack = 0;
+  for (const e of work) {
+    const w = workPence(e);
+    total += w;
+    if (paid.has(claimKeyOf(e))) paidBack += w;
+    const base = e.category ?? 'Other';
+    const lines = e.items.filter(isWorkLine);
+    const own = lines.filter((l) => l.category && l.category !== base);
+    for (const l of own) cats.set(l.category!, (cats.get(l.category!) ?? 0) + l.pricePence);
+    cats.set(base, (cats.get(base) ?? 0) + w - own.reduce((t, l) => t + l.pricePence, 0));
+    const shop = merchantName(e);
+    const row = shops.get(shop) ?? { pence: 0, count: 0 };
+    shops.set(shop, { pence: row.pence + w, count: row.count + 1 });
+    const key = claimKeyOf(e);
+    if (key.startsWith('trip:')) trips.set(key, (trips.get(key) ?? 0) + w);
+  }
+  return {
+    totalPence: total, paidBackPence: paidBack, owedPence: total - paidBack,
+    categories: [...cats.entries()].filter(([, p]) => p !== 0).map(([category, pence]) => ({ category, pence, share: total > 0 ? pence / total : 0 })).sort((a, b) => b.pence - a.pence),
+    shops: [...shops.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.pence - a.pence),
+    trips: [...trips.entries()].map(([key, pence]) => ({ key, pence, name: state.trips.find((t) => `trip:${t.id}` === key)?.name ?? 'Trip' })).sort((a, b) => b.pence - a.pence),
+  };
+}
+
 // ---- The claim document ----
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -217,4 +304,12 @@ export function claimCsv(c: Claim): string {
   const rows = c.lines.map((l) => [dayKey(new Date(l.expense.occurredAt)), merchantName(l.expense), l.expense.category ?? '',
     l.workItems.map((i) => i.product ?? i.name).join('; '), (l.workPence / 100).toFixed(2), (l.expense.amountPence / 100).toFixed(2), (l.personalPence / 100).toFixed(2)].map(cell).join(','));
   return [head, ...rows, ['', '', '', 'Total', (c.totalPence / 100).toFixed(2), '', ''].join(',')].join('\n');
+}
+
+/** The 10pm phone reminder: on a work trip day it asks about the trip and opens the Work side. */
+export function eveningReminder(state: AppState, at: Date): { title: string; body: string; url: string } {
+  const day = dayKey(at);
+  const trip = state.trips.find((t) => t.from <= day && (t.to === null || t.to >= day));
+  if (trip) return { title: "Check today's trip spends", body: `${trip.name}: mark anything that's yours, add what's missing.`, url: '/?side=work' };
+  return { title: 'Did you forget anything today?', body: 'TfL, a quick bite, a bill… add it in two taps.', url: '/' };
 }

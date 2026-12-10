@@ -1,5 +1,5 @@
-import { Link, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Link, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryGroups } from '@/domain/breakdown';
 import { expensesIn, limitStatus, limitTone, limitWarning, overallBudget, percentLeft, spentIn } from '@/domain/limit';
@@ -11,11 +11,22 @@ import { format, money } from '@/domain/money';
 import { compareMonths, dayTitle, monthKey, monthOf, ukDateParts, monthTitle, nextMonth, previousMonth } from '@/domain/month';
 import { Bar, Button, Card, Muted, Screen, Title } from '@/components/ui';
 import { categoryIcons, colourFor, colours } from '@/components/theme';
-import { dismissPopup, useAppState, useLimitPopup } from '@/state/store';
+import { dismissPopup, update, useAppState, useLimitPopup } from '@/state/store';
+import { SideSwitch } from '@/components/SideSwitch';
+import { WorkSpace } from '@/components/WorkSpace';
 import { compareWithCity, Comparison } from '@/domain/benchmark';
 import { useCheaperTips, useCityAverages } from '@/services/community';
 
 export default function SpendingScreen() {
+  const { view } = useAppState();
+  const { side } = useLocalSearchParams<{ side?: string }>();
+  // Opened from a trip-day reminder: go to the Work side.
+  useEffect(() => { if (side === 'work') update((s) => ({ ...s, view: 'work' })); }, [side]);
+  if (view === 'work') return <Screen><SideSwitch /><WorkSpace /></Screen>;
+  return <PersonalSpending />;
+}
+
+function PersonalSpending() {
   const state = useAppState();
   const now = new Date();
   const [month, setMonth] = useState(monthOf(now));
@@ -51,6 +62,7 @@ export default function SpendingScreen() {
 
   return (
     <Screen>
+      <SideSwitch />
       <Modal visible={popup !== null} transparent animationType="fade" onRequestClose={dismissPopup}>
         <View style={st.backdrop}>
           <Card style={st.popup}>

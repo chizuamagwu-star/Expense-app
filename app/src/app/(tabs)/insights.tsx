@@ -10,6 +10,8 @@ import { SpendingBars, SpendingRing } from '@/components/Charts';
 import { useShopSheet } from '@/components/ShopSheet';
 import { colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
+import { SideSwitch, WORK_BLUE } from '@/components/SideSwitch';
+import { workInsights, workOnly } from '@/domain/work';
 
 const KINDS: [PeriodKind, string][] = [['week', 'Week'], ['month', 'Month'], ['quarter', '3 months'], ['year', 'Year'], ['custom', 'Custom']];
 const CAPTION: Record<PeriodKind, string> = { week: 'this week', month: 'this month', quarter: 'in 3 months', year: 'this year', custom: 'in these dates' };
@@ -26,7 +28,10 @@ export default function InsightsScreen() {
   if (week !== seenWeek) { setSeenWeek(week); if (week) setPeriod(startPeriod(dayKey(new Date()), week)); }
   const [picking, setPicking] = useState(false);
   const openShop = useShopSheet();
-  const r = useMemo(() => insights(state.expenses, period), [state.expenses, period]);
+  const work = state.view === 'work';
+  // The Work side reuses the same sums on just the claimed part of each purchase.
+  const r = useMemo(() => insights(work ? workOnly(state.expenses) : state.expenses, period), [state.expenses, period, work]);
+  const w = useMemo(() => (work ? workInsights(state, period.from, period.to, new Date()) : null), [state, period, work]);
   const today = dayKey(new Date());
   const canGoForward = shiftPeriod(period, 1).from <= today;
   const diff = r.totalPence - r.previousPence;
@@ -39,6 +44,7 @@ export default function InsightsScreen() {
 
   return (
     <Screen>
+      <SideSwitch />
       <View style={st.kinds}>
         {KINDS.map(([k, label]) => {
           const on = period.kind === k;
@@ -62,7 +68,7 @@ export default function InsightsScreen() {
       </View>
 
       <Card style={{ gap: 4 }}>
-        <Muted>You spent</Muted>
+        <Muted>{work ? 'Work spending' : 'You spent'}</Muted>
         <Text style={st.total}>{format(money(r.totalPence))}</Text>
         <Muted>
           {r.purchases} {r.purchases === 1 ? 'purchase' : 'purchases'}
@@ -80,30 +86,49 @@ export default function InsightsScreen() {
         ) : null}
       </Card>
 
-      {r.totalPence === 0 && r.purchases === 0 ? <Card><Muted>Nothing spent in this period yet.</Muted></Card> : (
+      {w && w.totalPence !== 0 ? (
+        <Card style={{ gap: 6, borderColor: WORK_BLUE }}>
+          <View style={st.rowTop}>
+            <View><Muted>Still owed to you</Muted><Text style={[st.big, { color: WORK_BLUE }]}>{format(money(w.owedPence))}</Text></View>
+            <View style={{ alignItems: 'flex-end' }}><Muted>Paid back</Muted><Text style={st.big}>{format(money(w.paidBackPence))}</Text></View>
+          </View>
+          {w.trips.map((t) => (
+            <Pressable key={t.key} accessibilityRole="button" onPress={() => router.push({ pathname: '/claim/[key]', params: { key: t.key } })} style={[st.row, st.line]}>
+              <Text style={[st.name, { flex: 1 }]}>💼 {t.name}</Text>
+              <Text style={st.name}>{format(money(t.pence))} ›</Text>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
+
+      {r.totalPence === 0 && r.purchases === 0 ? <Card><Muted>{work ? 'No work spending in this period.' : 'Nothing spent in this period yet.'}</Muted></Card> : (
         <>
           <Label>Where it went</Label>
           <Card>
             <SpendingRing totalPence={r.totalPence} caption={CAPTION[period.kind]} slices={r.categories}
-              onPick={(name) => router.push({ pathname: '/insights/category', params: { name, ...periodParams(period) } })} />
+              onPick={(name) => router.push({ pathname: '/insights/category', params: { name, ...periodParams(period), ...(work ? { side: 'work' } : {}) } })} />
           </Card>
 
-          <Label>Spending over time</Label>
-          <Card>
-            <SpendingBars key={`${period.from}-${period.kind}`} bars={r.bars} />
-          </Card>
+          {work ? null : (
+            <>
+              <Label>Spending over time</Label>
+              <Card>
+                <SpendingBars key={`${period.from}-${period.kind}`} bars={r.bars} />
+              </Card>
+            </>
+          )}
 
           <Label>Top shops</Label>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {r.shops.slice(0, 5).map((s, n) => (
-              <Pressable key={s.name} accessibilityRole="button" onPress={() => openShop(s.name)} style={[st.row, n > 0 && st.line]}>
+              <Pressable key={s.name} accessibilityRole="button" disabled={work} onPress={() => openShop(s.name)} style={[st.row, n > 0 && st.line]}>
                 <View style={{ flex: 1 }}><Text style={st.name}>{s.name}</Text><Muted>{s.count} {s.count === 1 ? 'visit' : 'visits'}</Muted></View>
-                <Text style={st.name}>{format(money(s.pence))} ›</Text>
+                <Text style={st.name}>{format(money(s.pence))}{work ? '' : ' ›'}</Text>
               </Pressable>
             ))}
           </Card>
 
-          <Label>Most bought</Label>
+          <Label>{work ? 'Items claimed' : 'Most bought'}</Label>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {r.items.length ? r.items.slice(0, 5).map((i, n) => (
               <View key={i.key} style={[st.row, n > 0 && st.line]}>
@@ -113,7 +138,7 @@ export default function InsightsScreen() {
               </View>
             )) : <View style={st.row}><Muted>No items yet. Snap receipts or type what you bought to see them here.</Muted></View>}
           </Card>
-          <Muted>Items come from your receipts and what you typed in. Card taps and TfL show as totals unless you add what you bought.</Muted>
+          <Muted>{work ? 'Only the work part of each purchase is counted. Items you marked Mine stay in Personal.' : 'Items come from your receipts and what you typed in. Card taps and TfL show as totals unless you add what you bought.'}</Muted>
         </>
       )}
     </Screen>
@@ -133,4 +158,5 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   name: { fontSize: 15, color: colours.text },
+  big: { fontSize: 22, fontWeight: '700', color: colours.text },
 });

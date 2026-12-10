@@ -20,6 +20,7 @@ import { readPhoto, syncSharedPrices } from '@/services/sharedServer';
 import { getState, update } from '@/state/store';
 import { DayPicker } from '@/components/RangePicker';
 import { savePhotos } from '@/services/photos';
+import { SideNote } from '@/components/SideNote';
 
 type Mode = 'choose' | PhotoKind | 'typed';
 
@@ -150,6 +151,7 @@ export default function AddScreen() {
   if (mode === 'choose') {
     return (
       <Screen>
+        <SideNote />
         {startDay !== dayKey(new Date()) ? (
           <Card style={st.noteCard}><Text style={st.noteText}>Adding to {dayLabel(startDay, new Date())}. A receipt’s own date still wins if it shows one.</Text></Card>
         ) : null}
@@ -179,6 +181,7 @@ export default function AddScreen() {
     const t = SNAP_TIPS[mode];
     return (
       <Screen>
+        <SideNote />
         <Title>{t.title}</Title>
         <Muted>{t.tip}</Muted>
         <Pressable onPress={() => pick(mode, 'camera')}>
@@ -198,6 +201,7 @@ export default function AddScreen() {
   const check = parsed ? checkReceipt(parsed.items, pence) : null;
   return (
     <Screen>
+      <SideNote />
       {photo ? (
         <Pressable onPress={() => setFullPhoto(true)} accessibilityLabel="See the whole photo">
           <Image source={{ uri: photo.uri }} style={[st.photo, { aspectRatio: photo.ratio }]} resizeMode="contain" />
