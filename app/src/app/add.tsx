@@ -12,7 +12,8 @@ import { dailyTotals, expensesOn, mergeReceiptParts } from '@/domain/days';
 import { dayKey, dayLabel, momentOn, monthOf, receiptDay, shiftDay } from '@/domain/month';
 import { ExpenseRow } from '@/components/Spending';
 import { ukMerchants } from '@/domain/merchants';
-import { Source } from '@/domain/types';
+import { Expense, Source } from '@/domain/types';
+import { setPurchaseWork } from '@/domain/work';
 import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { PhotoKind } from '@/domain/photoReading';
@@ -39,9 +40,11 @@ const SNAP_TIPS: Record<PhotoKind, { title: string; tip: string; reading: string
 
 
 export default function AddScreen() {
-  const params = useLocalSearchParams<{ day?: string }>();
+  const params = useLocalSearchParams<{ day?: string; claim?: string; mode?: string }>();
+  // Opened from a claim: everything saved here goes on that claim as work.
+  const claimId = typeof params.claim === 'string' && getState().trips.some((t) => t.id === params.claim) ? params.claim : null;
   const startDay = receiptDay(params.day, new Date()) ?? dayKey(new Date());
-  const [mode, setMode] = useState<Mode>('choose');
+  const [mode, setMode] = useState<Mode>(() => (OPTIONS.some((o) => o.mode === params.mode) ? (params.mode as Mode) : 'choose'));
   const [photo, setPhoto] = useState<{ uri: string; ratio: number } | null>(null);
   const [fullPhoto, setFullPhoto] = useState(false);
   const [photoCount, setPhotoCount] = useState(0);
@@ -115,6 +118,8 @@ export default function AddScreen() {
     } finally { setReading(false); }
   }
 
+  function onClaim(e: Expense): Expense { return claimId ? { ...setPurchaseWork(e, true), tripId: claimId } : e; }
+
   function when(): Date { return momentOn(day, new Date()); }
   const sameDayKey = dayKey(when());
   const sameDay = expensesOn(getState().expenses, sameDayKey);
@@ -126,10 +131,12 @@ export default function AddScreen() {
     const expense = mode === 'receipt' && parsed?.items.length
       ? receiptExpense({ ...parsed, totalPence: pence, merchant: shopName, merchantRaw: where.trim() || parsed.merchantRaw }, when())
       : manualExpense({ what: what.trim() || (mode === 'till-screen' ? 'Card payment' : mode === 'receipt' ? 'Shopping' : ''), pricePence: pence, where, occurredAt: when(), source });
-    update((s) => ({ ...s, expenses: [...s.expenses, { ...applyItemRules(expense, s.itemRules), photoCount: isPhoto ? photoData.length : 0 }] }));
+    update((s) => ({ ...s, expenses: [...s.expenses, onClaim({ ...applyItemRules(expense, s.itemRules), photoCount: isPhoto ? photoData.length : 0 })] }));
     if (isPhoto) void savePhotos(expense.id, photoData);
     if (expense.items.some((i) => i.productKey)) void syncSharedPrices();
-    router.back();
+    // A receipt with several items on a claim: straight to its Work | Mine list. Back from there returns to the claim.
+    if (claimId && expense.items.length > 1) router.replace({ pathname: '/expense/[id]', params: { id: expense.id, sort: '1' } });
+    else router.back();
   }
 
   function saveQuick() {
@@ -140,7 +147,7 @@ export default function AddScreen() {
       const words = q.description.split(' ');
       const shop = words.length && ukMerchants.match(q.description) ? q.description : '';
       const e = manualExpense({ what: shop ? '' : q.description, pricePence: q.pence, where: shop, occurredAt: d, isWork: q.isWork });
-      update((s) => ({ ...s, expenses: [...s.expenses, e] }));
+      update((s) => ({ ...s, expenses: [...s.expenses, onClaim(e)] }));
       router.back();
     } catch (e) {
       const reason = e instanceof QuickAddError ? e.reason : 'empty';
@@ -151,7 +158,7 @@ export default function AddScreen() {
   if (mode === 'choose') {
     return (
       <Screen>
-        <SideNote />
+        <SideNote claim={claimId} />
         {startDay !== dayKey(new Date()) ? (
           <Card style={st.noteCard}><Text style={st.noteText}>Adding to {dayLabel(startDay, new Date())}. A receipt’s own date still wins if it shows one.</Text></Card>
         ) : null}
@@ -181,7 +188,7 @@ export default function AddScreen() {
     const t = SNAP_TIPS[mode];
     return (
       <Screen>
-        <SideNote />
+        <SideNote claim={claimId} />
         <Title>{t.title}</Title>
         <Muted>{t.tip}</Muted>
         <Pressable onPress={() => pick(mode, 'camera')}>
@@ -201,7 +208,7 @@ export default function AddScreen() {
   const check = parsed ? checkReceipt(parsed.items, pence) : null;
   return (
     <Screen>
-      <SideNote />
+      <SideNote claim={claimId} />
       {photo ? (
         <Pressable onPress={() => setFullPhoto(true)} accessibilityLabel="See the whole photo">
           <Image source={{ uri: photo.uri }} style={[st.photo, { aspectRatio: photo.ratio }]} resizeMode="contain" />

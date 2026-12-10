@@ -1,6 +1,8 @@
+import { PurchaseWork } from '@/components/PurchaseWork';
+import { WORK_BLUE } from '@/components/SideSwitch';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { visitNumber } from '@/domain/insights';
 import { ShopLine } from '@/components/ShopSheet';
 import { withRule } from '@/domain/categoriser';
@@ -8,7 +10,7 @@ import { deleteExpense, editExpense } from '@/domain/days';
 import { itemCategory, moveItem, receiptCategories, removeBoughtItem } from '@/domain/itemMoves';
 import * as ImagePicker from 'expo-image-picker';
 import { AddBought } from '@/components/AddBought';
-import { allLinesWork, personalPence, setLineWork, setPurchaseWork, workPence } from '@/domain/work';
+import { moveItemToPersonal, moveItemToWork, personalPence } from '@/domain/work';
 import { addPhoto, deletePhotos } from '@/services/photos';
 import { DayPicker } from '@/components/RangePicker';
 import { format, money, parseAmountToken } from '@/domain/money';
@@ -20,7 +22,7 @@ import { update, useAppState } from '@/state/store';
 
 /** Change or delete one purchase. */
 export default function EditExpense() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, sort } = useLocalSearchParams<{ id: string; sort?: string }>();
   const state = useAppState();
   const e = state.expenses.find((x) => x.id === id);
   const [amount, setAmount] = useState(e ? (e.amountPence / 100).toFixed(2) : '');
@@ -34,7 +36,6 @@ export default function EditExpense() {
   const [showWhole, setShowWhole] = useState(false);
   const [pickingDay, setPickingDay] = useState(false);
 
-  const trip = e?.tripId ? state.trips.find((t) => t.id === e.tripId) : null;
 
   async function attachPhoto() {
     if (!e) return;
@@ -66,6 +67,7 @@ export default function EditExpense() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Purchase' }} />
+      <PurchaseWork e={e} sorting={sort === '1'} onAttachPhoto={attachPhoto} />
       <Field label="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
       <Field label="Where?" placeholder="Shop" value={shop} onChangeText={setShop} />
       <ShopLine e={e} visit={e.isWork && !personalPence(e) ? 0 : visitNumber(state.expenses, e)} />
@@ -98,22 +100,6 @@ export default function EditExpense() {
           </View>
         </>
       )}
-      <Card style={{ gap: 6 }}>
-        <View style={st.dayRow}>
-          <View style={{ flex: 1 }}>
-            <Title>Work expense</Title>
-            <Muted>{e.tripId && trip ? `On your trip: ${trip.name}` : 'Goes on a claim, not your limit'}</Muted>
-          </View>
-          <Switch accessibilityLabel="Work expense" value={e.isWork} trackColor={{ true: colours.accent }}
-            onValueChange={(on) => update((s) => ({ ...s, expenses: s.expenses.map((x) => (x.id === e.id ? { ...setPurchaseWork(x, on), tripId: x.tripId ?? null } : x)) }))} />
-        </View>
-        {e.isWork ? (
-          <Text style={st.split}>Claim {format(money(workPence(e)))} · Yours {format(money(personalPence(e)))} · Receipt total {format(money(e.amountPence))}</Text>
-        ) : null}
-        {e.isWork && !(e.photoCount ?? 0) ? (
-          <Pressable accessibilityRole="button" onPress={attachPhoto}><Text style={st.link}>🧾 Add a receipt photo for the claim</Text></Pressable>
-        ) : e.isWork ? <Muted>🧾 Receipt photo kept for the claim{(e.photoCount ?? 0) > 1 ? ` (${e.photoCount})` : ''}</Muted> : null}
-      </Card>
       {e.items.length ? (() => {
         const split = receiptCategories(e);
         const active = split.some((c) => c.category === filter) ? filter : null;
@@ -136,15 +122,7 @@ export default function EditExpense() {
                 })}
               </View>
             ) : null}
-            {e.isWork ? (
-              <View style={st.dayRow}>
-                <Muted>Switch off anything you paid for yourself.</Muted>
-                {e.items.some((i) => i.isWork === false) ? (
-                  <Pressable accessibilityRole="button" onPress={() => update((s) => allLinesWork(s, e.id))}><Text style={st.link}>All work</Text></Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            <Muted>Tap an item to move it to another category or remove it.</Muted>
+            <Muted>Tap an item to move it to Work, another category, or remove it.</Muted>
             {shown.map((i) => {
               const cat = itemCategory(e, i.id);
               return (
@@ -156,21 +134,17 @@ export default function EditExpense() {
                     </View>
                     <Text style={st.itemText}>{i.pricePence === 0 ? 'no price' : format(money(i.pricePence))}</Text>
                   </Pressable>
-                  {e.isWork ? (
-                    <View style={st.workRow}>
-                      {([[true, 'Work'], [false, 'Mine']] as const).map(([w, label]) => {
-                        const on = (i.isWork !== false) === w;
-                        return (
-                          <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${i.product ?? i.name}: ${label}`} accessibilityState={{ selected: on }}
-                            onPress={() => update((s) => setLineWork(s, e.id, i.id, w))} style={[st.wm, on && (w ? st.wmWork : st.wmMine)]}>
-                            <Text style={[st.wmText, on && { color: 'white' }]}>{label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : null}
                   {movingItem === i.id ? (
                     <View style={[st.chips, { paddingTop: 6 }]}>
+                      {e.isWork && i.isWork !== false ? (
+                        <Pressable accessibilityRole="button" onPress={() => { update((s) => moveItemToPersonal(s, e.id, i.id)); setMovingItem(null); }} style={[st.chip, st.chipPersonal]}>
+                          <Text style={[st.chipText, { color: 'white' }]}>👤 Move to Personal</Text>
+                        </Pressable>
+                      ) : (
+                        <Pressable accessibilityRole="button" onPress={() => { update((s) => moveItemToWork(s, e.id, i.id, new Date())); setMovingItem(null); }} style={[st.chip, st.chipWork]}>
+                          <Text style={[st.chipText, { color: 'white' }]}>💼 Move to Work</Text>
+                        </Pressable>
+                      )}
                       {CATEGORIES.map((c) => (
                         <Pressable key={c} onPress={() => { update((s) => moveItem(s, e.id, i.id, c)); setMovingItem(null); }} style={[st.chip, cat === c && st.chipOn]}>
                           <Text style={[st.chipText, cat === c && { color: 'white' }]}>{categoryIcons[c]} {c}</Text>
@@ -222,6 +196,8 @@ export default function EditExpense() {
 }
 
 const st = StyleSheet.create({
+  chipWork: { backgroundColor: WORK_BLUE, borderColor: WORK_BLUE },
+  chipPersonal: { backgroundColor: colours.accent, borderColor: colours.accent },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   arrow: { fontSize: 28, color: colours.accent, paddingHorizontal: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

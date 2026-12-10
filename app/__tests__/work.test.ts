@@ -1,7 +1,7 @@
 import { insights, itemsIn, periodFor } from '@/domain/insights';
 import { spentIn } from '@/domain/limit';
 import {
-  eveningReminder, openClaims,
+  eveningReminder, openClaims, moveItemToPersonal, moveItemToWork,
   activeTrip, allLinesWork, claimCsv, claimStatus, claimHtml, claimsList, deleteTrip, endTrip, markPaid, markSent, personalOnly,
   openingView, personalPence, placeNew, setLineWork, setPurchaseWork, startTrip, syncTrips, tripDays, tripSpendsOn, unpaidClaims, usuallyPersonal, workInsights, workOnly, workPence,
 } from '@/domain/work';
@@ -190,4 +190,16 @@ test('the claim document says who it is to, and leaves dates out of an undated c
   const html = claimHtml(claimsList(s, now).find((c) => c.name === 'Award lunch')!, {}, 'Chi');
   expect(html).toContain('Claim to: Westminster &lt;Business&gt; School');
   expect(html).toMatch(/Chi · 0 purchases/);
+});
+
+test('moving single items between your own spending and work', () => {
+  let s = startTrip(base, 'Leeds', '2026-12-08', now);
+  s = { ...s, expenses: [...s.expenses, { ...expense({ id: 'p', amountPence: 1000, occurredAt: '2026-12-01T12:00:00Z' }), tripId: null, items: [item('Pens', 400), item('Crisps', 600)] }] };
+  const pens = s.expenses.find((e) => e.id === 'p')!.items[0].id;
+  s = moveItemToWork(s, 'p', pens, now);
+  let p = s.expenses.find((e) => e.id === 'p')!;
+  expect([p.isWork, p.tripId, workPence(p), personalPence(p)]).toEqual([true, s.trips[0].id, 400, 600]);
+  s = moveItemToPersonal(s, 'p', pens);
+  p = s.expenses.find((e) => e.id === 'p')!;
+  expect([p.isWork, p.tripId, personalPence(p)]).toEqual([false, null, 1000]);
 });

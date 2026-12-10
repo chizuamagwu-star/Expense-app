@@ -335,3 +335,31 @@ export function eveningReminder(state: AppState, at: Date): { title: string; bod
   if (trip) return { title: "Check today's trip spends", body: `${trip.name}: mark anything that's yours, add what's missing.`, url: '/?side=work' };
   return { title: 'Did you forget anything today?', body: 'TfL, a quick bite, a bill… add it in two taps.', url: '/' };
 }
+
+/**
+ * Moves one item of a purchase to work. A personal purchase becomes a work one with only this item claimed
+ * (the rest stay yours), on the newest open claim if there is one.
+ */
+export function moveItemToWork(state: AppState, expenseId: string, itemId: string, now: Date): AppState {
+  const claim = openClaims(state, now)[0]?.id ?? null;
+  return {
+    ...state,
+    expenses: state.expenses.map((e) => {
+      if (e.id !== expenseId) return e;
+      if (e.isWork) return { ...e, items: e.items.map((l) => (l.id === itemId ? { ...l, isWork: undefined } : l)) };
+      return { ...e, isWork: true, tripId: e.tripId ?? claim, items: e.items.map((l) => ({ ...l, isWork: l.id === itemId ? undefined : false })) };
+    }),
+  };
+}
+
+/** Moves one item back to your own spending. When nothing on the purchase is work any more, the whole purchase is personal again. */
+export function moveItemToPersonal(state: AppState, expenseId: string, itemId: string): AppState {
+  return {
+    ...state,
+    expenses: state.expenses.map((e) => {
+      if (e.id !== expenseId) return e;
+      const items = e.items.map((l) => (l.id === itemId ? { ...l, isWork: false } : l));
+      return items.some(isWorkLine) ? { ...e, items } : { ...setPurchaseWork(e, false), tripId: null };
+    }),
+  };
+}

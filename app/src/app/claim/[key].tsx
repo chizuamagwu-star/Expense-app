@@ -11,6 +11,13 @@ import { downloadClaimCsv, openClaimPdf } from '@/services/claimExport';
 import { getPhotos } from '@/services/photos';
 import { update, useAppState } from '@/state/store';
 
+const ADD_WAYS = [
+  ['receipt', '🧾', 'Snap a receipt'],
+  ['till-screen', '💳', 'Snap the till or card machine'],
+  ['item-photo', '📦', 'Snap the item'],
+  ['typed', '⌨️', 'Type it in'],
+] as const;
+
 /** One claim: what goes on it, the PDF and spreadsheet, and whether it's been paid back. */
 export default function ClaimScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -41,11 +48,20 @@ export default function ClaimScreen() {
       </Card>
 
       {c.ongoing && tripId ? (
-        <Button title="Close claim" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
+        <>
+          <Label>{c.lines.length ? 'Add more spending' : 'Now add your spending'}</Label>
+          <Card style={{ gap: 0, paddingVertical: 2 }}>
+            {ADD_WAYS.map(([mode, icon, title], i) => (
+              <Pressable key={mode} accessibilityRole="button" onPress={() => router.push({ pathname: '/add', params: { claim: tripId, mode } })} style={[st.row, i > 0 && st.line]}>
+                <Text style={{ fontSize: 22 }}>{icon}</Text>
+                <Text style={[st.name, { flex: 1 }]}>{title}</Text>
+                <Text style={st.name}>›</Text>
+              </Pressable>
+            ))}
+          </Card>
+          <Muted>Snapping lets you take a photo or choose one from your gallery.</Muted>
+        </>
       ) : null}
-      <Button title={busy ? 'Making the PDF…' : c.sentAt ? '📄  Make the PDF again' : '📄  Send claim (make PDF)'} disabled={busy || !c.lines.length} onPress={makePdf} />
-      <Muted>Only the work items are listed. Your receipt photos are added as evidence. Save it as a PDF, then email it to your manager or finance.</Muted>
-      <Button title="Download spreadsheet" kind="plain" disabled={!c.lines.length} onPress={() => downloadClaimCsv(c.name, claimCsv(c))} />
 
       <Label>On this claim</Label>
       {c.lines.length ? (
@@ -61,8 +77,16 @@ export default function ClaimScreen() {
             </Pressable>
           ))}
         </Card>
-      ) : <Card><Muted>Nothing on this claim yet. Work spending you add while it’s open appears here.</Muted></Card>}
+      ) : <Card><Muted>Nothing on this claim yet.</Muted></Card>}
       <Muted>Tap a purchase to switch items between Work and Mine.</Muted>
+
+      {c.ongoing && tripId ? (
+        <Button title="Close claim" kind="plain" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
+      ) : null}
+      <Button title={busy ? 'Making the PDF…' : c.sentAt ? '📄  Make the PDF again' : '📄  Send claim (make PDF)'} disabled={busy || !c.lines.length} onPress={makePdf} />
+      <Muted>Only the work items are listed. Your receipt photos are added as evidence. Save it as a PDF, then email it to your manager or finance.</Muted>
+      <Button title="Download spreadsheet" kind="plain" disabled={!c.lines.length} onPress={() => downloadClaimCsv(c.name, claimCsv(c))} />
+
 
       {c.sentAt ? (
         <Button title={c.paidAt ? 'Not paid back yet' : '✓  Mark as paid back'} kind={c.paidAt ? 'plain' : 'primary'} onPress={() => update((s) => markPaid(s, c.key, !c.paidAt, new Date()))} />
