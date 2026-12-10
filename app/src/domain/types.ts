@@ -130,14 +130,24 @@ export type AppState = {
   migrations: string[];
   /** Which side of the app is showing: your own money, or work. New spending goes to this side. */
   view: 'personal' | 'work';
+  /** The open claim new work spending goes on (a trip id), or 'month' for "Other work spending". null: the newest open claim. */
+  addTo: string | null;
 };
 
+/**
+ * A claim you're collecting work spending for: a trip, an award lunch, a client dinner. (Called a trip in
+ * older versions, so the name and the "trip:<id>" keys stay.)
+ */
 export type Trip = {
   id: string;
   name: string;
-  /** First and last day ("2026-12-08"). to is null while the trip is still going. */
+  /** First and last day ("2026-12-08"). to is null while the claim is still open. */
   from: string;
   to: string | null;
+  /** Who pays you back, as you typed it ("Westminster Business School"). */
+  payer?: string;
+  /** false when you gave no dates: anything you add on Work goes on it, whatever its date. Older trips had dates. */
+  dated?: boolean;
 };
 
 export type Bill = {
@@ -155,7 +165,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [], view: 'personal',
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [], view: 'personal', addTo: null,
 });
 
 let counter = 0;

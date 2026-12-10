@@ -1,7 +1,7 @@
 import { insights, itemsIn, periodFor } from '@/domain/insights';
 import { spentIn } from '@/domain/limit';
 import {
-  eveningReminder,
+  eveningReminder, openClaims,
   activeTrip, allLinesWork, claimCsv, claimStatus, claimHtml, claimsList, deleteTrip, endTrip, markPaid, markSent, personalOnly,
   openingView, personalPence, placeNew, setLineWork, setPurchaseWork, startTrip, syncTrips, tripDays, tripSpendsOn, unpaidClaims, usuallyPersonal, workInsights, workOnly, workPence,
 } from '@/domain/work';
@@ -49,10 +49,30 @@ test('a trip makes its purchases work, once, and leaves bills alone', () => {
   expect(s.expenses.some((e) => e.isWork)).toBe(false);
 });
 
-test('starting a new trip ends the one still open', () => {
+test('several claims can be open at once; new work spending goes on the one you pick', () => {
   let s = startTrip(base, 'Leeds', '2026-12-01', new Date('2026-12-01T09:00:00Z'));
-  s = startTrip(s, 'Manchester', '2026-12-08', now);
-  expect(s.trips.map((t) => [t.name, t.from, t.to])).toEqual([['Leeds', '2026-12-01', '2026-12-07'], ['Manchester', '2026-12-08', null]]);
+  s = startTrip(s, 'Award lunch', null, now, ' Westminster Business School ');
+  expect(s.trips.map((t) => [t.name, t.to, t.dated, t.payer])).toEqual([['Leeds', null, true, undefined], ['Award lunch', null, false, 'Westminster Business School']]);
+  expect(openClaims(s, now).map((t) => t.name)).toEqual(['Award lunch', 'Leeds']);
+  const add = (st: typeof s, id: string, at: string) => placeNew(st, { ...st, view: 'work', expenses: [...st.expenses, expense({ id, amountPence: 1000, occurredAt: at })] }, now);
+  // The newest claim is picked to start with, and an undated claim takes any date.
+  let t = add(s, 'a', '2026-11-30T12:00:00Z');
+  expect(t.expenses.find((e) => e.id === 'a')).toMatchObject({ isWork: true, tripId: s.addTo });
+  t = add({ ...s, addTo: s.trips[0].id }, 'b', '2026-12-09T12:00:00Z');
+  expect(t.expenses.find((e) => e.id === 'b')!.tripId).toBe(s.trips[0].id);
+  t = add({ ...s, addTo: 'month' }, 'c', '2026-12-09T12:00:00Z');
+  expect(t.expenses.find((e) => e.id === 'c')).toMatchObject({ isWork: true, tripId: null });
+  // Closing the picked claim falls back to the newest one still open.
+  s = endTrip(s, s.addTo!, now);
+  expect(s.addTo).toBeNull();
+  expect(activeTrip(s, now)!.name).toBe('Leeds');
+});
+
+test('an undated claim still opens the app on Work, but the 10pm reminder stays the usual one', () => {
+  const s = startTrip(base, 'Client dinner', null, now);
+  expect(openingView(s, now)).toBe('work');
+  expect(eveningReminder(s, new Date('2026-12-09T22:00:00Z')).url).toBe('/');
+  expect(s.expenses.some((e) => e.tripId)).toBe(false);
 });
 
 test('only your part counts in your limit and Insights', () => {
@@ -81,8 +101,8 @@ test('claims: one per trip and one per month for one-off work spends, sent and p
   const [trip, nov] = claimsList(s, now);
   expect(trip).toMatchObject({ name: 'Manchester client visit', totalPence: 1840 + 4500, personalPence: 1250, ongoing: true, sentAt: null });
   expect(trip.lines.map((l) => l.expense.id)).toEqual(['train', 'shop']);
-  expect(nov).toMatchObject({ name: 'Work spends, November 2026', totalPence: 2400 });
-  expect(claimStatus(trip)).toBe('Trip still going');
+  expect(nov).toMatchObject({ name: 'Other work spending, November 2026', totalPence: 2400 });
+  expect(claimStatus(trip)).toBe('Still open');
   expect(claimStatus(nov)).toBe('Ready to send');
   s = markSent(s, trip.key, now);
   expect(claimStatus(claimsList(s, now)[0])).toBe('Sent 9 Dec · waiting to be paid');

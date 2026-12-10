@@ -34,14 +34,14 @@ export default function ClaimScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Claim' }} />
       <Card style={{ gap: 4 }}>
-        <Muted>{c.name}</Muted>
+        <Muted>{c.name}{c.payer ? ` · for ${c.payer}` : ''}</Muted>
         <Text style={st.total}>{format(money(c.totalPence))}</Text>
         <Muted>to get back · {c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}{c.personalPence ? ` · ${format(money(c.personalPence))} was yours, not claimed` : ''}</Muted>
         <Text style={[st.status, c.paidAt ? { color: colours.accent } : null]}>{claimStatus(c)}</Text>
       </Card>
 
       {c.ongoing && tripId ? (
-        <Button title="End trip" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
+        <Button title="Close claim" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
       ) : null}
       <Button title={busy ? 'Making the PDF…' : c.sentAt ? '📄  Make the PDF again' : '📄  Send claim (make PDF)'} disabled={busy || !c.lines.length} onPress={makePdf} />
       <Muted>Only the work items are listed. Your receipt photos are added as evidence. Save it as a PDF, then email it to your manager or finance.</Muted>
@@ -61,7 +61,7 @@ export default function ClaimScreen() {
             </Pressable>
           ))}
         </Card>
-      ) : <Card><Muted>Nothing on this trip yet. Purchases you add while it’s going appear here.</Muted></Card>}
+      ) : <Card><Muted>Nothing on this claim yet. Work spending you add while it’s open appears here.</Muted></Card>}
       <Muted>Tap a purchase to switch items between Work and Mine.</Muted>
 
       {c.sentAt ? (
@@ -69,14 +69,14 @@ export default function ClaimScreen() {
       ) : null}
       {tripId ? (confirmDelete ? (
         <Card style={{ gap: 8, borderColor: colours.danger }}>
-          <Title>Delete this trip?</Title>
+          <Title>Delete this claim?</Title>
           <Muted>Its purchases stay, but go back to being your own spending.</Muted>
-          <Button title="Yes, delete the trip" onPress={() => { update((s) => deleteTrip(s, tripId)); router.back(); }} />
+          <Button title="Yes, delete the claim" onPress={() => { update((s) => deleteTrip(s, tripId)); router.back(); }} />
           <Button title="Keep it" kind="plain" onPress={() => setConfirmDelete(false)} />
         </Card>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={{ alignItems: 'center', padding: 10 }}>
-          <Text style={{ color: colours.danger, fontSize: 15, fontWeight: '600' }}>Delete trip</Text>
+          <Text style={{ color: colours.danger, fontSize: 15, fontWeight: '600' }}>Delete claim</Text>
         </Pressable>
       )) : null}
     </Screen>

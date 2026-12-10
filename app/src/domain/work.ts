@@ -3,7 +3,7 @@
 // spending, limit and Insights. The purchase total never changes and nothing is counted twice.
 import { merchantName } from './breakdown';
 import { format, money } from './money';
-import { dayKey, MONTH_NAMES, shiftDay } from './month';
+import { dayKey, MONTH_NAMES } from './month';
 import { AppState, Expense, LineItem, newId, Trip } from './types';
 
 const DAY_MS = 86_400_000;
@@ -65,32 +65,48 @@ export function allLinesWork(state: AppState, expenseId: string): AppState {
   return { ...state, expenses: state.expenses.map((e) => (e.id !== expenseId ? e : { ...e, items: e.items.map((l) => ({ ...l, isWork: undefined })) })) };
 }
 
-// ---- Trips ----
+// ---- Claims you collect for (stored as trips) ----
 
-export const activeTrip = (state: AppState, now: Date): Trip | null => {
+const isDated = (t: Trip) => t.dated !== false;
+
+/** Claims still open today, the one started last first. A dated claim counts from its first day. */
+export const openClaims = (state: AppState, now: Date): Trip[] => {
   const today = dayKey(now);
-  return state.trips.find((t) => t.from <= today && (t.to === null || t.to >= today)) ?? null;
+  return state.trips.filter((t) => t.to === null && (!isDated(t) || t.from <= today)).reverse();
+};
+
+/** Where new work spending goes: the claim you picked, else the newest open one. null means "Other work spending". */
+export const activeTrip = (state: AppState, now: Date): Trip | null => {
+  if (state.addTo === 'month') return null;
+  const open = openClaims(state, now);
+  return open.find((t) => t.id === state.addTo) ?? open[0] ?? null;
 };
 
 const inTrip = (t: Trip, day: string, today: string) => day >= t.from && day <= (t.to ?? today);
 
-export function startTrip(state: AppState, name: string, from: string, now: Date): AppState {
+/** Starts a claim. With a start day (a trip), purchases already added from that day are put on it. Other open claims stay open. */
+export function startTrip(state: AppState, name: string, from: string | null, now: Date, payer = ''): AppState {
   const today = dayKey(now);
-  const trip: Trip = { id: newId(), name: name.trim() || 'Work trip', from: from > today ? today : from, to: null };
-  // Only one trip runs at a time: one still open ends the day before this one starts.
-  const closeAt = (t: Trip) => (shiftDay(trip.from, -1) < t.from ? t.from : shiftDay(trip.from, -1));
-  const trips = state.trips.map((t) => (t.to === null ? { ...t, to: closeAt(t) } : t));
-  return syncTrips({ ...state, trips: [...trips, trip] }, now);
+  const trip: Trip = { id: newId(), name: name.trim() || 'Work claim', from: from === null || from > today ? today : from, to: null, dated: from !== null };
+  if (payer.trim()) trip.payer = payer.trim();
+  const next = { ...state, trips: [...state.trips, trip], addTo: trip.id };
+  return trip.dated ? syncTrips(next, now, trip.id) : next;
 }
 
+/** Closes a claim: nothing new goes on it. */
 export function endTrip(state: AppState, tripId: string, now: Date): AppState {
-  return { ...state, trips: state.trips.map((t) => (t.id === tripId && t.to === null ? { ...t, to: dayKey(now) < t.from ? t.from : dayKey(now) } : t)) };
+  return {
+    ...state,
+    addTo: state.addTo === tripId ? null : state.addTo,
+    trips: state.trips.map((t) => (t.id === tripId && t.to === null ? { ...t, to: dayKey(now) < t.from ? t.from : dayKey(now) } : t)),
+  };
 }
 
-/** Removes a trip; its purchases go back to being your own. */
+/** Removes a claim; its purchases go back to being your own. */
 export function deleteTrip(state: AppState, tripId: string): AppState {
   return {
     ...state,
+    addTo: state.addTo === tripId ? null : state.addTo,
     trips: state.trips.filter((t) => t.id !== tripId),
     expenses: state.expenses.map((e) => (e.tripId === tripId ? { ...setPurchaseWork(e, false), tripId: undefined } : e)),
   };
@@ -111,14 +127,14 @@ export function placeNew(before: AppState, after: AppState, now: Date): AppState
     ...after,
     expenses: after.expenses.map((e) => {
       if (!ids.has(e.id)) return e;
-      if (after.view === 'work') return { ...setPurchaseWork(e, true), tripId: trip && dayKey(new Date(e.occurredAt)) >= trip.from ? trip.id : null };
-      return trip ? { ...e, tripId: null } : e;
+      if (after.view === 'work') return { ...setPurchaseWork(e, true), tripId: trip && (!isDated(trip) || dayKey(new Date(e.occurredAt)) >= trip.from) ? trip.id : null };
+      return openClaims(after, now).length ? { ...e, tripId: null } : e;
     }),
   };
 }
 
-/** The side the app opens on: Work while a trip is going, otherwise Personal. */
-export const openingView = (state: AppState, now: Date): 'personal' | 'work' => (activeTrip(state, now) ? 'work' : 'personal');
+/** The side the app opens on: Work while any claim is open, otherwise Personal. */
+export const openingView = (state: AppState, now: Date): 'personal' | 'work' => (openClaims(state, now).length ? 'work' : 'personal');
 
 /** A trip's purchases by day, newest day first, for the Work side. */
 export function tripDays(state: AppState, tripId: string): { day: string; workPence: number; expenses: Expense[] }[] {
@@ -136,13 +152,13 @@ export function tripDays(state: AppState, tripId: string): { day: string; workPe
  * Puts purchases made during a trip on it, as work. Runs after every change. Each purchase is placed
  * only once (tripId is set), so switching one back to personal sticks. Regular bills are never trip spends.
  */
-export function syncTrips(state: AppState, now: Date): AppState {
+export function syncTrips(state: AppState, now: Date, onlyId?: string): AppState {
   if (!state.trips?.length) return state;
   const today = dayKey(now);
   let changed = false;
   const expenses = state.expenses.map((e) => {
     if (e.tripId !== undefined || e.note === 'Regular bill') return e;
-    const trip = state.trips.find((t) => inTrip(t, dayKey(new Date(e.occurredAt)), today));
+    const trip = state.trips.find((t) => (!onlyId || t.id === onlyId) && isDated(t) && inTrip(t, dayKey(new Date(e.occurredAt)), today));
     if (!trip) return e;
     changed = true;
     return { ...setPurchaseWork(e, true), tripId: trip.id };
@@ -162,6 +178,10 @@ export type Claim = {
   totalPence: number;
   personalPence: number;
   ongoing: boolean;
+  /** Who pays you back, if you said. */
+  payer: string | null;
+  /** false for a claim started without dates. */
+  dated: boolean;
   sentAt: string | null;
   paidAt: string | null;
 };
@@ -191,10 +211,11 @@ export function claimsList(state: AppState, now: Date): Claim[] {
     const status = state.claims?.[key] ?? {};
     out.push({
       key,
-      name: trip ? trip.name : `Work spends, ${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`,
+      name: trip ? trip.name : `Other work spending, ${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`,
       from: trip ? trip.from : days[0], to: trip ? trip.to ?? today : days[days.length - 1],
       lines, totalPence: lines.reduce((t, l) => t + l.workPence, 0), personalPence: lines.reduce((t, l) => t + l.personalPence, 0),
       ongoing: !!trip && trip.to === null,
+      payer: trip?.payer ?? null, dated: trip ? isDated(trip) : true,
       sentAt: status.sentAt ?? null, paidAt: status.paidAt ?? null,
     });
   }
@@ -219,7 +240,7 @@ const shortDay = (day: string) => { const d = new Date(`${day}T12:00:00Z`); retu
 
 /** Where a claim is up to, in a few words. */
 export const claimStatus = (c: Claim): string =>
-  c.paidAt ? `✓ Paid back ${shortDay(c.paidAt.slice(0, 10))}` : c.sentAt ? `Sent ${shortDay(c.sentAt.slice(0, 10))} · waiting to be paid` : c.ongoing ? 'Trip still going' : 'Ready to send';
+  c.paidAt ? `✓ Paid back ${shortDay(c.paidAt.slice(0, 10))}` : c.sentAt ? `Sent ${shortDay(c.sentAt.slice(0, 10))} · waiting to be paid` : c.ongoing ? 'Still open' : 'Ready to send';
 
 // ---- Work insights ----
 
@@ -258,7 +279,7 @@ export function workInsights(state: AppState, from: string, to: string, now: Dat
     totalPence: total, paidBackPence: paidBack, owedPence: total - paidBack,
     categories: [...cats.entries()].filter(([, p]) => p !== 0).map(([category, pence]) => ({ category, pence, share: total > 0 ? pence / total : 0 })).sort((a, b) => b.pence - a.pence),
     shops: [...shops.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.pence - a.pence),
-    trips: [...trips.entries()].map(([key, pence]) => ({ key, pence, name: state.trips.find((t) => `trip:${t.id}` === key)?.name ?? 'Trip' })).sort((a, b) => b.pence - a.pence),
+    trips: [...trips.entries()].map(([key, pence]) => ({ key, pence, name: state.trips.find((t) => `trip:${t.id}` === key)?.name ?? 'Claim' })).sort((a, b) => b.pence - a.pence),
   };
 }
 
@@ -309,7 +330,7 @@ export function claimCsv(c: Claim): string {
 /** The 10pm phone reminder: on a work trip day it asks about the trip and opens the Work side. */
 export function eveningReminder(state: AppState, at: Date): { title: string; body: string; url: string } {
   const day = dayKey(at);
-  const trip = state.trips.find((t) => t.from <= day && (t.to === null || t.to >= day));
+  const trip = state.trips.find((t) => isDated(t) && t.from <= day && (t.to === null || t.to >= day));
   if (trip) return { title: "Check today's trip spends", body: `${trip.name}: mark anything that's yours, add what's missing.`, url: '/?side=work' };
   return { title: 'Did you forget anything today?', body: 'TfL, a quick bite, a bill… add it in two taps.', url: '/' };
 }

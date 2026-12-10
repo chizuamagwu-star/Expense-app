@@ -24,7 +24,7 @@ export default function RootLayout() {
         <Stack.Screen name="bills" options={{ title: 'Regular bills' }} />
         <Stack.Screen name="insights/category" options={{ title: '' }} />
         <Stack.Screen name="insights/shop" options={{ title: '' }} />
-        <Stack.Screen name="work" options={{ title: 'Work trips and claims' }} />
+        <Stack.Screen name="work" options={{ title: 'Work claims' }} />
         <Stack.Screen name="claim/[key]" options={{ title: 'Claim' }} />
       </Stack>
     </ShopSheetProvider>
