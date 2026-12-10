@@ -1,7 +1,7 @@
 import { insights, itemsIn, periodFor } from '@/domain/insights';
 import { spentIn } from '@/domain/limit';
 import {
-  claimStage, claimVat, deleteClaim, eveningReminder, openClaims, moveItemToPersonal, moveItemToWork,
+  claimEmail, claimStage, claimVat, deleteClaim, eveningReminder, openClaims, moveItemToPersonal, moveItemToWork,
   activeTrip, allLinesWork, claimCsv, claimStatus, claimHtml, claimsList, deleteTrip, endTrip, markPaid, markSent, personalOnly,
   openingView, personalPence, placeNew, setLineWork, setPurchaseWork, startTrip, syncTrips, tripDays, tripSpendsOn, unpaidClaims, usuallyPersonal, workInsights, workOnly, workPence,
 } from '@/domain/work';
@@ -225,4 +225,14 @@ test('claims: a status tag, VAT on the claimed part, and delete keeps the purcha
   c = claimsList(s, now)[0];
   expect(c.key).toBe('month:2026-11');
   expect(deleteClaim(s, c.key).expenses.find((e) => e.id === 'lunch')!.isWork).toBe(false);
+});
+
+test('the claim email has a clear subject and never names personal items', () => {
+  const s = startTrip(base, 'Manchester', '2026-12-08', now, 'Company');
+  const m = claimEmail(claimsList(s, now)[0], 'Chi');
+  expect(m.subject).toBe('Expense claim: Manchester, £63.40');
+  expect(m.body).toContain('for Company');
+  expect(m.body).toContain('Total to pay back: £63.40');
+  expect(m.body).not.toMatch(/Marlboro/);
+  expect(m.body.endsWith('Chi')).toBe(true);
 });

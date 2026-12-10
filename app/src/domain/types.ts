@@ -104,6 +104,8 @@ export type Profile = {
   /** Share anonymous monthly category totals to help new students. On by default; one tap to turn off. */
   shareTotals: boolean;
   onboardedAt: string | null;
+  /** Your name as it goes on claims; asked the first time you export one. */
+  name?: string;
 };
 
 export const defaultProfile = (): Profile => ({ studentType: null, city: 'London', shareTotals: true, onboardedAt: null });
@@ -139,7 +141,13 @@ export type AppState = {
   view: 'personal' | 'work';
   /** The open claim new work spending goes on (a trip id), or 'month' for "Other work spending". null: the newest open claim. */
   addTo: string | null;
+  /** Claim forms from schools or companies (fillable PDFs), with which box gets what. The PDF itself is kept on the device. */
+  claimForms: ClaimForm[];
 };
+
+export type ClaimForm = { id: string; name: string; fields: Record<string, FormSource> };
+/** What can go in a box on a claim form. */
+export type FormSource = 'none' | 'name' | 'claim' | 'payer' | 'total' | 'vat' | 'from' | 'to' | 'today' | 'list' | 'count';
 
 /**
  * A claim you're collecting work spending for: a trip, an award lunch, a client dinner. (Called a trip in
@@ -172,7 +180,7 @@ export type Bill = {
 
 export const emptyState = (): AppState => ({
   version: 1, profile: defaultProfile(), submissionKeys: {}, expenses: [], rules: [], budgets: [], groceries: [], groceryRemoved: {},
-  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [], view: 'personal', addTo: null,
+  checkIns: {}, checkInUsual: {}, bills: [], reminderOn: false, itemRules: {}, trips: [], claims: {}, migrations: [], view: 'personal', addTo: null, claimForms: [],
 });
 
 let counter = 0;

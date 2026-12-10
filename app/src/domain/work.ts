@@ -398,3 +398,27 @@ export function moveItemToPersonal(state: AppState, expenseId: string, itemId: s
     }),
   };
 }
+
+/** The email that goes with a claim: subject and a short plain-text body. Personal items are never named. */
+export function claimEmail(c: Claim, claimant: string | null): { subject: string; body: string } {
+  const dates = c.dated ? ` (${niceDay(c.from)}${c.to !== c.from ? ` to ${niceDay(c.to)}` : ''})` : '';
+  const lines = c.lines.map((l) => `- ${niceDay(dayKey(new Date(l.expense.occurredAt)))}, ${merchantName(l.expense)}: ${gbp(l.workPence)}`);
+  const vat = claimVatTotal(c);
+  return {
+    subject: `Expense claim: ${c.name}, ${gbp(c.totalPence)}`,
+    body: [
+      'Hello,',
+      '',
+      `Please find attached my expense claim for ${c.name}${dates}${c.payer ? `, for ${c.payer}` : ''}.`,
+      '',
+      ...lines,
+      '',
+      `Total to pay back: ${gbp(c.totalPence)}${vat ? ` (including VAT of ${gbp(vat)})` : ''}`,
+      c.personalPence ? 'Personal items on these receipts were paid by me and are not claimed.' : '',
+      'Receipts are attached.',
+      '',
+      'Thank you,',
+      claimant ?? '',
+    ].filter((l, i, all) => !(l === '' && all[i - 1] === '')).join('\n').trim(),
+  };
+}

@@ -4,12 +4,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { merchantName } from '@/domain/breakdown';
 import { format, money } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
-import { claimCsv, claimHtml, claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
-import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
+import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
+import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
-import { downloadClaimCsv, openClaimPdf } from '@/services/claimExport';
-import { getPhotos } from '@/services/photos';
+import { downloadExcel, downloadPack, downloadPdf, emailClaim, fullExports } from '@/services/claimFiles';
 import { update, useAppState } from '@/state/store';
+
+type Way = 'email' | 'pdf' | 'excel' | 'pack' | 'form';
+const SEND_WAYS: [Way, string, string, string][] = ([
+  ['email', '📧', 'Email it', 'The PDF attached, the message written for you'],
+  ['pdf', '📄', 'Download PDF', 'Your work items, total, VAT and receipt photos'],
+  ['excel', '📊', 'Excel file', 'One row per receipt, for expense software'],
+  ['pack', '🗂️', 'Claim pack (zip)', 'Receipt photos named to match, plus the Excel file and PDF'],
+  ['form', '📝', 'Fill in my school’s or company’s form', 'Upload their PDF form once, it’s filled in for you'],
+] as [Way, string, string, string][]).filter(([w]) => fullExports || w === 'email' || w === 'excel');
 
 const ADD_WAYS = [
   ['receipt', '🧾', 'Snap a receipt'],
@@ -23,19 +31,31 @@ export default function ClaimScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const state = useAppState();
   const c = claimsList(state, new Date()).find((x) => x.key === key);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Way | null>(null);
+  const [done, setDone] = useState('');
+  const [name, setName] = useState(state.profile.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!c) return <Screen><Muted>This claim has nothing on it any more.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
   const tripId = c.key.startsWith('trip:') ? c.key.slice(5) : null;
 
-  async function makePdf() {
+  async function send(way: Way) {
     if (!c) return;
-    setBusy(true);
+    if (way === 'form') { router.push({ pathname: '/claim-form', params: { key: c.key } }); return; }
+    setBusy(way); setDone('');
+    const who = name.trim();
     try {
-      const photos = await getPhotos(c.lines.map((l) => l.expense.id));
-      if (await openClaimPdf(claimHtml(c, photos, null))) update((s) => markSent(s, c.key, new Date()));
-    } finally { setBusy(false); }
+      if (way === 'email') {
+        const r = await emailClaim(c, who);
+        if (r !== 'cancelled') update((s) => markSent(s, c.key, new Date()));
+        setDone(r === 'mailto' ? 'The PDF has downloaded and an email has opened with the message. Attach the PDF and send it.' : r === 'shared' ? 'Marked as sent.' : '');
+      } else if (way === 'pdf') { if (await downloadPdf(c, who)) setDone('PDF downloaded.'); }
+      else if (way === 'excel') { if (await downloadExcel(c)) setDone(fullExports ? 'Excel file downloaded.' : 'Shared.'); }
+      else if (way === 'pack') { if (await downloadPack(c, who)) setDone('Claim pack downloaded. Unzip it to see the photos, Excel file and PDF.'); }
+    } catch {
+      setDone('Sorry, that didn’t work. Try again, or try another way.');
+    } finally { setBusy(null); }
   }
+  const saveName = () => update((s) => ({ ...s, profile: { ...s.profile, name: name.trim() } }));
 
   return (
     <Screen>
@@ -83,10 +103,27 @@ export default function ClaimScreen() {
       {c.ongoing && tripId ? (
         <Button title="Close claim" kind="plain" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
       ) : null}
-      <Button title={busy ? 'Making the PDF…' : c.sentAt ? '📄  Make the PDF again' : '📄  Send claim (make PDF)'} disabled={busy || !c.lines.length} onPress={makePdf} />
-      <Muted>Only the work items are listed. Your receipt photos are added as evidence. Save it as a PDF, then email it to your manager or finance.</Muted>
-      <Button title="Download spreadsheet" kind="plain" disabled={!c.lines.length} onPress={() => downloadClaimCsv(c.name, claimCsv(c))} />
-
+      {c.lines.length ? (
+        <>
+          <Label>Send it</Label>
+          <Field label="Your name (goes on the claim)" placeholder="e.g. Chi Amagwu" value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} autoComplete="name" />
+          <Card style={{ gap: 0, paddingVertical: 2 }}>
+            {SEND_WAYS.map(([way, icon, title, sub], i) => (
+              <Pressable key={way} accessibilityRole="button" disabled={!!busy} onPress={() => { saveName(); void send(way); }} style={[st.row, i > 0 && st.line, busy && busy !== way ? { opacity: 0.4 } : null]}>
+                <Text style={{ fontSize: 22 }}>{icon}</Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={st.name}>{busy === way ? 'Making it…' : title}</Text>
+                  <Muted>{sub}</Muted>
+                </View>
+                <Text style={st.name}>›</Text>
+              </Pressable>
+            ))}
+          </Card>
+          {done ? <Text style={st.done}>{done}</Text> : null}
+          <Muted>Only work items are listed; your own items stay private. Everything is made on this device.</Muted>
+          {!c.sentAt ? <Button title="Mark as sent" kind="plain" onPress={() => update((s) => markSent(s, c.key, new Date()))} /> : null}
+        </>
+      ) : null}
 
       {c.sentAt ? (
         <Button title={c.paidAt ? 'Not paid back yet' : '✓  Mark as paid back'} kind={c.paidAt ? 'plain' : 'primary'} onPress={() => update((s) => markPaid(s, c.key, !c.paidAt, new Date()))} />
@@ -113,4 +150,5 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   name: { fontSize: 15, fontWeight: '600', color: colours.text },
+  done: { fontSize: 14, color: colours.accent, fontWeight: '600' },
 });

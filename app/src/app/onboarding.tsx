@@ -21,7 +21,7 @@ export default function Onboarding() {
   const [share, setShare] = useState(profile.shareTotals);
 
   function start() {
-    update((s) => ({ ...s, profile: { studentType: who, city, shareTotals: share, onboardedAt: new Date().toISOString() } }));
+    update((s) => ({ ...s, profile: { ...s.profile, studentType: who, city, shareTotals: share, onboardedAt: new Date().toISOString() } }));
     router.replace('/');
   }
 
