@@ -48,12 +48,14 @@ export function manualExpense(input: ManualInput, rules: MerchantRule[] = [], di
 /** A scanned receipt, after the user has checked it. */
 export function receiptExpense(receipt: ParsedReceipt, occurredAt: Date, rules: MerchantRule[] = [], dictionary = ukMerchants): Expense {
   const shop = shopAndCategory(receipt.merchant ?? receipt.merchantRaw ?? undefined, rules, dictionary);
-  const items = receipt.items.map((i) => line(i.name, i.pricePence, i.quantity, i.product));
+  const items = receipt.items.map((i) => ({ ...line(i.name, i.pricePence, i.quantity, i.product), ...(i.offPence ? { offPence: i.offPence } : {}), ...(i.shelfPence && i.shelfPence !== i.pricePence ? { shelfPence: i.shelfPence } : {}) }));
   const total = receipt.totalPence ?? items.reduce((t, i) => t + i.pricePence, 0);
   return {
     id: newId(), amountPence: total, currency: 'GBP', occurredAt: occurredAt.toISOString(),
     merchant: shop.merchant, merchantRaw: receipt.merchantRaw ?? '', category: shop.category ?? OTHER,
     isWork: shop.isWork, status: shop.category ? 'confirmed' : 'needsReview', confidence: shop.category ? 0.9 : 0.4,
     note: null, source: 'receipt', items, createdAt: new Date().toISOString(),
+    ...(receipt.adjustments?.length ? { adjustments: receipt.adjustments } : {}),
+    ...(receipt.vatPence ? { vatPence: receipt.vatPence } : {}),
   };
 }

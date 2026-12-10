@@ -123,6 +123,10 @@ export default function EditExpense() {
               </View>
             ) : null}
             <Muted>Tap an item to move it to Work, another category, or remove it.</Muted>
+            {e.adjustments?.length ? (
+              <Muted>Prices include {e.adjustments.map((a) => `${a.name} ${a.pence < 0 ? '−' : '+'}${format(money(Math.abs(a.pence)))}`).join(', ')}, shared across the items.</Muted>
+            ) : null}
+            {e.vatPence ? <Muted>VAT included: {format(money(e.vatPence))}</Muted> : null}
             {shown.map((i) => {
               const cat = itemCategory(e, i.id);
               return (
@@ -130,7 +134,7 @@ export default function EditExpense() {
                   <Pressable accessibilityRole="button" accessibilityLabel={`Move ${i.product ?? i.name}`} onPress={() => setMovingItem(movingItem === i.id ? null : i.id)} style={st.itemRow}>
                     <View style={{ flexShrink: 1 }}>
                       <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
-                      <Muted>{categoryIcons[cat] ?? '•'} {cat}</Muted>
+                      <Muted>{categoryIcons[cat] ?? '•'} {cat}{i.offPence ? ` · ${format(money(i.offPence))} off` : ''}</Muted>
                     </View>
                     <Text style={st.itemText}>{i.pricePence === 0 ? 'no price' : format(money(i.pricePence))}</Text>
                   </Pressable>

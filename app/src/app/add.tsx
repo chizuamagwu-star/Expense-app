@@ -248,11 +248,17 @@ export default function AddScreen() {
               ) : (
                 <Pressable key={n} onPress={() => setEditing(n)} style={st.line}>
                   <Text style={st.lineText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.name}</Text>
-                  <Text style={[st.lineText, i.pricePence < 0 && { color: colours.accent }]}>{format(money(i.pricePence))}</Text>
+                  <Text style={[st.lineText, i.pricePence < 0 && { color: colours.accent }]}>
+                    {i.offPence ? <Text style={st.offText}>{format(money(i.offPence))} off · </Text> : null}{format(money(i.pricePence))}
+                  </Text>
                 </Pressable>
               )))}
             </View>
           ) : null}
+          {parsed?.adjustments?.length ? (
+            <Muted>Shared across the items: {parsed.adjustments.map((a) => `${a.name} ${a.pence < 0 ? '−' : '+'}${format(money(Math.abs(a.pence)))}`).join(', ')}</Muted>
+          ) : null}
+          {parsed?.vatPence ? <Muted>VAT included: {format(money(parsed.vatPence))}</Muted> : null}
           {check ? (
             <Text style={[st.check, !check.addsUp && { color: colours.warn }]}>
               {check.addsUp ? '✓ The items add up to the total.'
@@ -344,6 +350,7 @@ const st = StyleSheet.create({
   noteText: { color: colours.warn, fontSize: 15 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colours.line },
   lineText: { fontSize: 15, color: colours.text, flexShrink: 1 },
+  offText: { fontSize: 13, color: colours.accent },
   check: { marginTop: 6, fontSize: 14, color: colours.accent },
   editRow: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingVertical: 4 },
   editInput: { borderWidth: 1, borderColor: colours.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 15, backgroundColor: colours.card },

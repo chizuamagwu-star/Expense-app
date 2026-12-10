@@ -24,6 +24,9 @@ export type LineItem = {
   category: Category | null;
   /** On a work purchase: false = "Mine", paid personally and left out of the claim. */
   isWork?: boolean;
+  /** Money off this item (positive) already taken from pricePence, and the price before it (shelf price). */
+  offPence?: number;
+  shelfPence?: number;
 };
 
 export type Expense = {
@@ -47,6 +50,10 @@ export type Expense = {
   tripId?: string | null;
   /** Receipt photos kept on the phone for claims (see services/photos). */
   photoCount?: number;
+  /** Bill-wide discounts (negative) and charges (service, bags, delivery) already shared into the item prices. */
+  adjustments?: { name: string; pence: number }[];
+  /** VAT shown on the receipt, already included in the prices; companies can often reclaim it. */
+  vatPence?: number;
 };
 
 /** Learned from the user's corrections. Always beats automatic guesses. */

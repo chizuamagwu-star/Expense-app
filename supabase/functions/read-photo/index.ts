@@ -21,23 +21,25 @@ const reply = (status: number, body: unknown) =>
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["readable", "merchant", "total_pence", "date", "items", "item_name"],
+  required: ["readable", "merchant", "total_pence", "date", "items", "item_name", "vat_pence"],
   properties: {
     readable: { type: "boolean", description: "false if the photo is too blurry or is not what was asked for" },
     merchant: { type: ["string", "null"], description: "Shop name as printed, e.g. TESCO EXPRESS" },
     total_pence: { type: ["integer", "null"], description: "Amount paid in pence, e.g. 1392 for £13.92" },
     date: { type: ["string", "null"], description: "Purchase date as YYYY-MM-DD, if printed" },
+    vat_pence: { type: ["integer", "null"], description: "Total VAT shown on the receipt in pence (already included in prices), or null if not shown" },
     items: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "price_pence", "quantity", "product"],
+        required: ["name", "price_pence", "quantity", "product", "kind"],
         properties: {
           name: { type: "string", description: "Product as printed, tidied into normal capitalisation" },
           product: { type: ["string", "null"], description: "The same product written in a standard way, brand + product + size, so it matches the same thing bought at another shop, e.g. 'Volvic still water 1.5L' or 'Hovis white bread 800g'. null for discounts, bags and anything that isn't a product." },
           price_pence: { type: "integer", description: "Line total in pence; negative for discounts and savings" },
           quantity: { type: "integer" },
+          kind: { type: "string", enum: ["item", "discount", "billDiscount", "charge", "refund"], description: "item: something bought. discount: money off the item line just above it (Clubcard/Nectar price, multibuy or meal deal saving, line discount). billDiscount: money off the whole bill (student or staff discount, voucher, coupon, points spent). charge: added to the bill (service charge, tip, carrier bag, delivery, card surcharge, sales tax added at the till). refund: a returned item." },
         },
       },
     },
@@ -48,7 +50,9 @@ const SCHEMA = {
 const INSTRUCTIONS: Record<Kind, string> = {
   receipt:
     "This is a photo of a UK shop receipt. Read the shop name, the total paid, the date, and every product line with its price. " +
-    "Include discount lines (Clubcard price, Nectar price, multibuy savings) as negative amounts. Leave out VAT summaries, payment lines, change and loyalty points. item_name is null.",
+    "Label every line with its kind. Put discounts and savings directly after the item they apply to, as negative amounts. " +
+    "Bill-wide discounts are negative; charges are positive. A weighed item (0.45 kg @ £2.00/kg) or a multiple (2 x £1.50) is one item line with its line total. " +
+    "Leave out subtotal, total, payment lines, change, 'you saved' summaries, points earned and VAT summary lines; put the VAT total in vat_pence. item_name is null.",
   "till-screen":
     "This is a photo of a till screen or card machine in the UK. Read only the amount to pay into total_pence, and the shop name if shown. items is empty and item_name is null.",
   "item-photo":

@@ -74,7 +74,8 @@ export function sharedPrices(state: AppState, now: Date, days = 14): SharedPrice
     const items = weeks.get(week) ?? new Map();
     for (const i of e.items) {
       if (!i.productKey || i.pricePence <= 0) continue;
-      const unit = Math.round(i.pricePence / Math.max(i.quantity, 1));
+      // The shelf price, before your own discounts, so other students see a fair comparison.
+      const unit = Math.round((i.shelfPence ?? i.pricePence) / Math.max(i.quantity, 1));
       if (unit < 1 || unit > 50_000) continue;
       items.set(`${i.productKey}|${e.merchant}`, { item_key: i.productKey, item_name: i.name.slice(0, 80), price_pence: unit, chain: e.merchant.slice(0, 40) });
     }

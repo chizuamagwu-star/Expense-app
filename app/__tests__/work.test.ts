@@ -1,7 +1,7 @@
 import { insights, itemsIn, periodFor } from '@/domain/insights';
 import { spentIn } from '@/domain/limit';
 import {
-  eveningReminder, openClaims, moveItemToPersonal, moveItemToWork,
+  claimStage, claimVat, deleteClaim, eveningReminder, openClaims, moveItemToPersonal, moveItemToWork,
   activeTrip, allLinesWork, claimCsv, claimStatus, claimHtml, claimsList, deleteTrip, endTrip, markPaid, markSent, personalOnly,
   openingView, personalPence, placeNew, setLineWork, setPurchaseWork, startTrip, syncTrips, tripDays, tripSpendsOn, unpaidClaims, usuallyPersonal, workInsights, workOnly, workPence,
 } from '@/domain/work';
@@ -125,9 +125,9 @@ test('the claim document lists only claimed items and never names personal ones'
   expect(html).toContain('data:image/jpeg;base64,AAAA');
   expect(html).toContain('1 purchase has no receipt photo');
   const csv = claimCsv(c).split('\n');
-  expect(csv[0]).toBe('Date,Shop,Category,What,Claimed (£),Receipt total (£),Paid personally (£)');
-  expect(csv[2]).toBe('2026-12-08,Tesco,Groceries,Sandwich; Water 1.5L; Notebook,18.40,30.90,12.50');
-  expect(csv[3]).toBe(',,,Total,63.40,,');
+  expect(csv[0]).toBe('Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Receipt total (£),Paid personally (£)');
+  expect(csv[2]).toBe('2026-12-08,Tesco,Groceries,Sandwich; Water 1.5L; Notebook,18.40,,30.90,12.50');
+  expect(csv[3]).toBe(',,,Total,63.40,,,');
   expect(claimCsv(c)).not.toMatch(/Marlboro/);
 });
 
@@ -202,4 +202,27 @@ test('moving single items between your own spending and work', () => {
   s = moveItemToPersonal(s, 'p', pens);
   p = s.expenses.find((e) => e.id === 'p')!;
   expect([p.isWork, p.tripId, personalPence(p)]).toEqual([false, null, 1000]);
+});
+
+test('claims: a status tag, VAT on the claimed part, and delete keeps the purchases as your own', () => {
+  let s = startTrip(base, 'Manchester', '2026-12-08', now);
+  s = { ...s, expenses: s.expenses.map((e) => (e.id === 'train' ? { ...e, vatPence: 750 } : e)) };
+  let c = claimsList(s, now)[0];
+  expect(claimStage(c, now)).toEqual({ label: 'Open', tone: 'open' });
+  expect(claimVat(c.lines.find((l) => l.expense.id === 'train')!)).toBe(750);
+  expect(claimCsv(c)).toContain('VAT in claimed');
+  s = endTrip(s, s.trips[0].id, now);
+  expect(claimStage(claimsList(s, now)[0], now).label).toBe('Ready to send');
+  s = markSent(s, c.key, now);
+  expect(claimStage(claimsList(s, now)[0], new Date('2026-12-25T12:00:00Z')).label).toBe('Sent 15 days ago · waiting');
+  s = deleteClaim(s, c.key);
+  expect(s.trips).toHaveLength(0);
+  expect(s.claims[c.key]).toBeUndefined();
+  expect(s.expenses.every((e) => !e.isWork)).toBe(true);
+  // "Other work spending" for a month: those purchases go back to personal too.
+  const oneOff = { ...expense({ id: 'lunch', amountPence: 2400, occurredAt: '2026-11-20T13:00:00Z' }), isWork: true, tripId: null };
+  s = { ...s, expenses: [...s.expenses, oneOff] };
+  c = claimsList(s, now)[0];
+  expect(c.key).toBe('month:2026-11');
+  expect(deleteClaim(s, c.key).expenses.find((e) => e.id === 'lunch')!.isWork).toBe(false);
 });

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { format, money } from '@/domain/money';
 import { dayKey, dayLabel, shiftDay } from '@/domain/month';
-import { Claim, claimsList, claimStatus, startTrip } from '@/domain/work';
+import { Claim, claimsList, claimStage, deleteClaim, startTrip } from '@/domain/work';
 import { Button, Card, Field, Label, Muted, Title } from '@/components/ui';
 import { DayPicker } from '@/components/RangePicker';
 import { WORK_BLUE } from '@/components/SideSwitch';
@@ -21,8 +21,7 @@ export function WorkSpace() {
   const claims = claimsList(state, now);
   const [starting, setStarting] = useState(false);
   const owed = claims.filter((c) => !c.paidAt).reduce((t, c) => t + c.totalPence, 0);
-  const openList = claims.filter((c) => c.ongoing);
-  const rest = claims.filter((c) => !c.ongoing);
+  const [editing, setEditing] = useState(false);
 
   return (
     <View style={{ gap: 14 }}>
@@ -32,36 +31,66 @@ export function WorkSpace() {
       {!claims.length && !starting ? (
         <Card><Muted>A work trip, an award lunch, a client dinner: start a claim, add your receipts to it, and send it in one tap when you’re done.</Muted></Card>
       ) : null}
-      {openList.length ? (
+      {claims.length ? (
         <>
-          <Label>Open claims</Label>
-          <ClaimRows list={openList} />
-        </>
-      ) : null}
-      {rest.length ? (
-        <>
-          <Label>Sent and finished{owed ? ` · ${format(money(owed))} still to get back` : ''}</Label>
-          <ClaimRows list={rest} />
+          <View style={st.listHead}>
+            <Label>Claims{owed ? ` · ${format(money(owed))} to get back` : ''}</Label>
+            <Pressable accessibilityRole="button" onPress={() => setEditing(!editing)} hitSlop={8}>
+              <Text style={st.edit}>{editing ? 'Done' : 'Edit'}</Text>
+            </Pressable>
+          </View>
+          <ClaimRows list={claims} editing={editing} />
         </>
       ) : null}
     </View>
   );
 }
 
-function ClaimRows({ list }: { list: Claim[] }) {
+const TONES = {
+  open: { bg: '#EAF2FB', fg: WORK_BLUE },
+  ready: { bg: colours.amberSoft, fg: colours.amber },
+  sent: { bg: colours.line, fg: colours.text },
+  paid: { bg: '#E6F4EA', fg: colours.accent },
+};
+
+function ClaimRows({ list, editing }: { list: Claim[]; editing: boolean }) {
+  const now = new Date();
+  const [asking, setAsking] = useState<string | null>(null);
   return (
     <Card style={{ gap: 0, paddingVertical: 2 }}>
-      {list.map((c, i) => (
-        <Pressable key={c.key} accessibilityRole="button" onPress={() => router.push({ pathname: '/claim/[key]', params: { key: c.key } })} style={[st.claim, i > 0 && st.line]}>
-          <Text style={{ fontSize: 22 }}>{c.key.startsWith('month:') ? '🗂️' : c.dated ? '🧳' : '📍'}</Text>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={st.name}>{c.name}</Text>
-            <Muted>{c.payer ? `For ${c.payer} · ` : ''}{c.dated ? `${niceDay(c.from)}${c.to !== c.from ? ` – ${niceDay(c.to)}` : ''} · ` : ''}{c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}</Muted>
-            <Text style={[st.status, c.paidAt ? { color: colours.accent } : null]}>{claimStatus(c)}</Text>
+      {list.map((c, i) => {
+        const stage = claimStage(c, now);
+        return (
+          <View key={c.key} style={i > 0 && st.line}>
+            <View style={st.claim}>
+              {editing ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${c.name}`} onPress={() => setAsking(asking === c.key ? null : c.key)} hitSlop={8}>
+                  <Text style={{ fontSize: 20 }}>🗑</Text>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" disabled={editing} onPress={() => router.push({ pathname: '/claim/[key]', params: { key: c.key } })} style={st.claimMain}>
+                <Text style={{ fontSize: 22 }}>{c.key.startsWith('month:') ? '🗂️' : c.dated ? '🧳' : '📍'}</Text>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={st.name}>{c.name}</Text>
+                  <Muted>{c.payer ? `For ${c.payer} · ` : ''}{c.dated ? `${niceDay(c.from)}${c.to !== c.from ? ` – ${niceDay(c.to)}` : ''} · ` : ''}{c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}</Muted>
+                  <View style={[st.tag, { backgroundColor: TONES[stage.tone].bg }]}><Text style={[st.tagText, { color: TONES[stage.tone].fg }]}>{stage.label}</Text></View>
+                </View>
+                <Text style={st.name}>{format(money(c.totalPence))}{editing ? '' : ' ›'}</Text>
+              </Pressable>
+            </View>
+            {asking === c.key ? (
+              <View style={st.ask}>
+                <Text style={st.name}>Delete “{c.name}”?</Text>
+                <Muted>Its purchases stay, and go back to your Personal spending.</Muted>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}><Button title="Keep it" kind="plain" onPress={() => setAsking(null)} /></View>
+                  <View style={{ flex: 1 }}><Button title="Delete" onPress={() => { update((s) => deleteClaim(s, c.key)); setAsking(null); }} /></View>
+                </View>
+              </View>
+            ) : null}
           </View>
-          <Text style={st.name}>{format(money(c.totalPence))} ›</Text>
-        </Pressable>
-      ))}
+        );
+      })}
     </Card>
   );
 }
@@ -150,6 +179,12 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: WORK_BLUE, borderColor: WORK_BLUE },
   kind: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   chev: { fontSize: 22, color: colours.muted },
+  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  edit: { fontSize: 15, fontWeight: '600', color: colours.accent },
+  claimMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  tagText: { fontSize: 12, fontWeight: '700' },
+  ask: { gap: 6, paddingBottom: 12 },
   name: { fontSize: 15, fontWeight: '600', color: colours.text },
   status: { fontSize: 13, color: colours.muted, fontWeight: '600' },
   wm: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { merchantName } from '@/domain/breakdown';
 import { format, money } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
-import { claimCsv, claimHtml, claimsList, claimStatus, deleteTrip, endTrip, markPaid, markSent } from '@/domain/work';
+import { claimCsv, claimHtml, claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { downloadClaimCsv, openClaimPdf } from '@/services/claimExport';
@@ -91,18 +91,18 @@ export default function ClaimScreen() {
       {c.sentAt ? (
         <Button title={c.paidAt ? 'Not paid back yet' : '✓  Mark as paid back'} kind={c.paidAt ? 'plain' : 'primary'} onPress={() => update((s) => markPaid(s, c.key, !c.paidAt, new Date()))} />
       ) : null}
-      {tripId ? (confirmDelete ? (
+      {confirmDelete ? (
         <Card style={{ gap: 8, borderColor: colours.danger }}>
           <Title>Delete this claim?</Title>
-          <Muted>Its purchases stay, but go back to being your own spending.</Muted>
-          <Button title="Yes, delete the claim" onPress={() => { update((s) => deleteTrip(s, tripId)); router.back(); }} />
+          <Muted>Its purchases stay, and go back to your Personal spending.</Muted>
+          <Button title="Yes, delete the claim" onPress={() => { update((s) => deleteClaim(s, c.key)); router.back(); }} />
           <Button title="Keep it" kind="plain" onPress={() => setConfirmDelete(false)} />
         </Card>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={{ alignItems: 'center', padding: 10 }}>
           <Text style={{ color: colours.danger, fontSize: 15, fontWeight: '600' }}>Delete claim</Text>
         </Pressable>
-      )) : null}
+      )}
     </Screen>
   );
 }

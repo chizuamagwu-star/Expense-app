@@ -1,5 +1,6 @@
 import { MerchantDictionary, ukMerchants } from './merchants';
 import { ParsedReceipt } from './receipt';
+import { foldLines, lineKindOf } from './receiptLines';
 
 export type PhotoKind = 'receipt' | 'till-screen' | 'item-photo';
 
@@ -26,15 +27,20 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
 
   const total = isInt(reading.total_pence) && reading.total_pence > 0 && reading.total_pence <= MAX_PENCE ? reading.total_pence : null;
   const merchantRaw = text(reading.merchant, 60);
-  const items = (Array.isArray(reading.items) ? reading.items : [])
+  const lines = (Array.isArray(reading.items) ? reading.items : [])
     .map((i: Record<string, unknown>) => ({
       name: text(i?.name),
       pricePence: isInt(i?.price_pence) && Math.abs(i.price_pence) <= MAX_PENCE ? i.price_pence : null,
       quantity: isInt(i?.quantity) && i.quantity >= 1 && i.quantity <= 99 ? i.quantity : 1,
       product: text(i?.product) ?? undefined,
+      kind: i?.kind,
     }))
-    .filter((i): i is { name: string; pricePence: number; quantity: number; product: string | undefined } => i.name !== null && i.pricePence !== null && i.pricePence !== 0)
-    .map(({ product, ...rest }) => (product ? { ...rest, product } : rest));
+    .filter((i): i is { name: string; pricePence: number; quantity: number; product: string | undefined; kind: unknown } => i.name !== null && i.pricePence !== null && i.pricePence !== 0)
+    .map(({ product, kind, ...rest }) => ({ ...rest, kind: lineKindOf(rest.name, rest.pricePence, kind), ...(product ? { product } : {}) }));
+  // Discounts join their items; bill-wide discounts and charges are shared across them.
+  const folded = foldLines(lines);
+  const items = folded.items;
+  const vat = isInt(reading.vat_pence) && reading.vat_pence > 0 && reading.vat_pence <= MAX_PENCE ? reading.vat_pence : null;
 
   if (!reading.readable) return { kind, readable: false, receipt: null, amountPence: null, itemName: null };
 
@@ -45,6 +51,8 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
       totalPence: total ?? (items.length ? items.reduce((t, i) => t + i.pricePence, 0) : null),
       date: isoDate(reading.date),
       items,
+      ...(folded.adjustments.length ? { adjustments: folded.adjustments } : {}),
+      ...(vat ? { vatPence: vat } : {}),
     };
     return { kind, readable: true, receipt, amountPence: receipt.totalPence, itemName: null };
   }

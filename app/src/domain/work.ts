@@ -285,6 +285,37 @@ export function workInsights(state: AppState, from: string, to: string, now: Dat
 
 // ---- The claim document ----
 
+/** VAT in the claimed part of a purchase: the receipt's VAT shared by price (personal items keep their share). */
+export const claimVat = (l: ClaimLine): number =>
+  l.expense.vatPence && l.expense.amountPence > 0 ? Math.round((l.expense.vatPence * l.workPence) / l.expense.amountPence) : 0;
+export const claimVatTotal = (c: Claim): number => c.lines.reduce((t, l) => t + claimVat(l), 0);
+
+/**
+ * Deletes a claim. Its purchases are kept and go back to your own spending. For "Other work spending",
+ * that month's one-off work purchases go back to personal.
+ */
+export function deleteClaim(state: AppState, key: string): AppState {
+  if (key.startsWith('trip:')) return { ...deleteTrip(state, key.slice(5)), claims: withoutKey(state.claims, key) };
+  const month = key.slice(6);
+  return {
+    ...state,
+    claims: withoutKey(state.claims, key),
+    expenses: state.expenses.map((e) => (e.isWork && !e.tripId && dayKey(new Date(e.occurredAt)).startsWith(month) ? { ...setPurchaseWork(e, false), tripId: null } : e)),
+  };
+}
+const withoutKey = <T,>(o: Record<string, T> | undefined, key: string): Record<string, T> => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => k !== key));
+
+/** Where a claim is up to, as a short tag for the list. */
+export function claimStage(c: Claim, now: Date): { label: string; tone: 'open' | 'ready' | 'sent' | 'paid' } {
+  if (c.paidAt) return { label: 'Paid back', tone: 'paid' };
+  if (c.sentAt) {
+    const days = Math.floor((now.getTime() - Date.parse(c.sentAt)) / DAY_MS);
+    return { label: days >= UNPAID_AFTER_DAYS ? `Sent ${days} days ago · waiting` : `Sent ${shortDay(c.sentAt.slice(0, 10))} · waiting`, tone: 'sent' };
+  }
+  if (c.ongoing) return { label: 'Open', tone: 'open' };
+  return { label: 'Ready to send', tone: 'ready' };
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const gbp = (p: number) => format(money(p));
 const niceDay = (day: string) => { const d = new Date(`${day}T12:00:00Z`); return `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()].slice(0, 3)} ${d.getUTCFullYear()}`; };
@@ -296,8 +327,10 @@ const niceDay = (day: string) => { const d = new Date(`${day}T12:00:00Z`); retur
 export function claimHtml(c: Claim, photos: Record<string, string[]>, claimant: string | null): string {
   const rows = c.lines.map((l) => {
     const e = l.expense;
-    const what = l.workItems.length ? l.workItems.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ''}${esc(i.product ?? i.name)}`).join(', ') : esc(e.category ?? 'Purchase');
-    const note = l.personalPence !== 0 ? `<div class="note">Receipt total ${gbp(e.amountPence)} · ${l.personalCount} personal ${l.personalCount === 1 ? 'item' : 'items'} (${gbp(l.personalPence)}) paid personally, not claimed</div>` : '';
+    const what = l.workItems.length ? l.workItems.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ''}${esc(i.product ?? i.name)}${i.offPence ? ` (${gbp(i.offPence)} off)` : ''}`).join(', ') : esc(e.category ?? 'Purchase');
+    const note = (l.personalPence !== 0 ? `<div class="note">Receipt total ${gbp(e.amountPence)} · ${l.personalCount} personal ${l.personalCount === 1 ? 'item' : 'items'} (${gbp(l.personalPence)}) paid personally, not claimed</div>` : '')
+      + (e.adjustments?.length ? `<div class="note">Prices include ${e.adjustments.map((a) => `${esc(a.name)} ${a.pence < 0 ? '−' : ''}${gbp(Math.abs(a.pence))}`).join(', ')}, shared across items</div>` : '')
+      + (claimVat(l) ? `<div class="note">VAT included: ${gbp(claimVat(l))}</div>` : '');
     return `<tr><td>${niceDay(dayKey(new Date(e.occurredAt)))}</td><td>${esc(merchantName(e))}</td><td>${what}${note}</td><td class="num">${gbp(l.workPence)}</td></tr>`;
   }).join('');
   const evidence = c.lines.flatMap((l) => (photos[l.expense.id] ?? []).map((src, n) =>
@@ -313,7 +346,8 @@ figcaption{color:#666;font-size:12px;margin-top:4px}h2{font-size:16px;margin-top
 ${c.payer ? `<div class="meta"><b>Claim to: ${esc(c.payer)}</b></div>
 ` : ''}<div class="meta">${claimant ? `${esc(claimant)} · ` : ''}${c.dated ? `${niceDay(c.from)}${c.to !== c.from ? ` to ${niceDay(c.to)}` : ''} · ` : ''}${c.lines.length} ${c.lines.length === 1 ? 'purchase' : 'purchases'}</div>
 <table><thead><tr><th>Date</th><th>Shop</th><th>What</th><th class="num">Claimed</th></tr></thead><tbody>${rows}
-<tr class="total"><td colspan="3">Total to pay back</td><td class="num">${gbp(c.totalPence)}</td></tr></tbody></table>
+<tr class="total"><td colspan="3">Total to pay back</td><td class="num">${gbp(c.totalPence)}</td></tr>${claimVatTotal(c) ? `
+<tr><td colspan="3">of which VAT (from the receipts)</td><td class="num">${gbp(claimVatTotal(c))}</td></tr>` : ''}</tbody></table>
 ${c.personalPence ? `<p class="note">Personal items on these receipts (${gbp(c.personalPence)}) were paid personally and are not claimed.</p>` : ''}
 ${evidence ? `<h2>Receipts</h2>${evidence}` : ''}${missing ? `<p class="note">${missing} ${missing === 1 ? 'purchase has' : 'purchases have'} no receipt photo (for example a card tap).</p>` : ''}
 </body></html>`;
@@ -322,10 +356,11 @@ ${evidence ? `<h2>Receipts</h2>${evidence}` : ''}${missing ? `<p class="note">${
 /** The same claim as a spreadsheet (CSV) for finance. */
 export function claimCsv(c: Claim): string {
   const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const head = 'Date,Shop,Category,What,Claimed (£),Receipt total (£),Paid personally (£)';
+  const head = 'Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Receipt total (£),Paid personally (£)';
   const rows = c.lines.map((l) => [dayKey(new Date(l.expense.occurredAt)), merchantName(l.expense), l.expense.category ?? '',
-    l.workItems.map((i) => i.product ?? i.name).join('; '), (l.workPence / 100).toFixed(2), (l.expense.amountPence / 100).toFixed(2), (l.personalPence / 100).toFixed(2)].map(cell).join(','));
-  return [head, ...rows, ['', '', '', 'Total', (c.totalPence / 100).toFixed(2), '', ''].join(',')].join('\n');
+    l.workItems.map((i) => i.product ?? i.name).join('; '), (l.workPence / 100).toFixed(2), l.expense.vatPence ? (claimVat(l) / 100).toFixed(2) : '',
+    (l.expense.amountPence / 100).toFixed(2), (l.personalPence / 100).toFixed(2)].map(cell).join(','));
+  return [head, ...rows, ['', '', '', 'Total', (c.totalPence / 100).toFixed(2), claimVatTotal(c) ? (claimVatTotal(c) / 100).toFixed(2) : '', '', ''].join(',')].join('\n');
 }
 
 /** The 10pm phone reminder: on a work trip day it asks about the trip and opens the Work side. */

@@ -72,7 +72,10 @@ export function PurchaseWork({ e, sorting, onAttachPhoto }: { e: Expense; sortin
           </View>
           {e.items.map((i) => (
             <View key={i.id} style={st.item}>
-              <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={st.itemText} numberOfLines={1}>{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.product ?? i.name}</Text>
+                {i.offPence ? <Text style={st.off}>{format(money(i.offPence))} off</Text> : null}
+              </View>
               <Text style={st.price}>{format(money(i.pricePence))}</Text>
               {([[true, 'Work'], [false, 'Mine']] as const).map(([w, label]) => {
                 const on = (i.isWork !== false) === w;
@@ -105,6 +108,7 @@ const st = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   itemText: { flex: 1, fontSize: 15, color: colours.text },
+  off: { fontSize: 12, color: colours.accent },
   price: { fontSize: 15, color: colours.text, width: 64, textAlign: 'right' },
   wm: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colours.line, backgroundColor: colours.card },
   wmWork: { backgroundColor: WORK_BLUE, borderColor: WORK_BLUE },

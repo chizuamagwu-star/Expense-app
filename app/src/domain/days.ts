@@ -93,6 +93,9 @@ export function mergeReceiptParts(first: ParsedReceipt, second: ParsedReceipt): 
     totalPence: second.totalPence ?? first.totalPence,
     date: first.date ?? second.date,
     items: [...first.items, ...second.items.slice(overlap)],
+    ...(first.adjustments?.length || second.adjustments?.length ? { adjustments: [...(first.adjustments ?? []), ...(second.adjustments ?? [])] } : {}),
+    // VAT is printed at the bottom too.
+    ...(second.vatPence ?? first.vatPence ? { vatPence: second.vatPence ?? first.vatPence } : {}),
   };
 }
 

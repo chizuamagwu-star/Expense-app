@@ -1,13 +1,23 @@
 import { MerchantDictionary, ukMerchants } from './merchants';
 import { parseFlexibleAmount } from './quickAdd';
+import { Adjustment, LineKind } from './receiptLines';
 
-export type ParsedLine = { name: string; pricePence: number; quantity: number; /** Standard name with brand and size, from the photo reader. */ product?: string };
+export type ParsedLine = {
+  name: string; pricePence: number; quantity: number;
+  /** Standard name with brand and size, from the photo reader. */ product?: string;
+  /** What kind of line the reader saw; gone once lines are folded into items. */ kind?: LineKind;
+  /** Money off this item from its own discount lines (positive), and its price before them. */ offPence?: number; shelfPence?: number;
+};
 export type ParsedReceipt = {
   merchant: string | null;
   merchantRaw: string | null;
   totalPence: number | null;
   date: string | null; // YYYY-MM-DD
   items: ParsedLine[];
+  /** Bill-wide discounts (negative) and charges, already shared into the item prices. */
+  adjustments?: Adjustment[];
+  /** VAT shown on the receipt; already included in the prices. */
+  vatPence?: number | null;
 };
 
 const TOTAL = /\b(total|balance\s+due|amount\s+due|to\s+pay|grand\s+total)\b/i;
