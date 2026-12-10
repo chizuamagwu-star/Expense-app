@@ -98,3 +98,9 @@ test('which visit to a shop a purchase was', () => {
   expect(visitNumber(list, list.find((e) => e.id === 't1')!)).toBe(1);
   expect(visitNumber(list, list.find((e) => e.id === 't2')!)).toBe(2);
 });
+
+test('"See where it went" opens Insights on that month', () => {
+  expect(startPeriod('2026-12-10', undefined, '2026-12')).toEqual({ kind: 'month', from: '2026-12-01', to: '2026-12-31' });
+  expect(startPeriod('2026-12-10', undefined, '2026-11')).toEqual({ kind: 'month', from: '2026-11-01', to: '2026-11-30' });
+  expect(startPeriod('2026-12-10', undefined, 'nonsense').kind).toBe('week');
+});

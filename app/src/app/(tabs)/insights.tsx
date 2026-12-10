@@ -12,6 +12,7 @@ import { colours } from '@/components/theme';
 import { useAppState } from '@/state/store';
 import { SideSwitch, WORK_BLUE } from '@/components/SideSwitch';
 import { workInsights, workOnly } from '@/domain/work';
+import { Community } from '@/components/Community';
 
 const KINDS: [PeriodKind, string][] = [['week', 'Week'], ['month', 'Month'], ['quarter', '3 months'], ['year', 'Year'], ['custom', 'Custom']];
 const CAPTION: Record<PeriodKind, string> = { week: 'this week', month: 'this month', quarter: 'in 3 months', year: 'this year', custom: 'in these dates' };
@@ -21,11 +22,11 @@ const PREV: Record<PeriodKind, string> = { week: 'last week', month: 'last month
 
 export default function InsightsScreen() {
   const state = useAppState();
-  const { week } = useLocalSearchParams<{ week?: string }>();
-  const [period, setPeriod] = useState<Period>(() => startPeriod(dayKey(new Date()), week));
-  // Tapping the Monday notification while Insights is already open still jumps to last week.
-  const [seenWeek, setSeenWeek] = useState(week);
-  if (week !== seenWeek) { setSeenWeek(week); if (week) setPeriod(startPeriod(dayKey(new Date()), week)); }
+  const { week, month } = useLocalSearchParams<{ week?: string; month?: string }>();
+  const [period, setPeriod] = useState<Period>(() => startPeriod(dayKey(new Date()), week, month));
+  // Tapping the Monday notification (or "See where it went") while Insights is already open still jumps there.
+  const [seen, setSeen] = useState(`${week}|${month}`);
+  if (`${week}|${month}` !== seen) { setSeen(`${week}|${month}`); if (week || month) setPeriod(startPeriod(dayKey(new Date()), week, month)); }
   const [picking, setPicking] = useState(false);
   const openShop = useShopSheet();
   const work = state.view === 'work';
@@ -141,6 +142,7 @@ export default function InsightsScreen() {
           <Muted>{work ? 'Only the work part of each purchase is counted. Items you marked Mine stay in Personal.' : 'Items come from your receipts and what you typed in. Card taps and TfL show as totals unless you add what you bought.'}</Muted>
         </>
       )}
+      {work ? null : <Community month={{ year: Number(period.to.slice(0, 4)), month: Number(period.to.slice(5, 7)) }} />}
     </Screen>
   );
 }

@@ -198,7 +198,9 @@ export function insights(expenses: Expense[], p: Period): Insights {
 export const LAST_WEEK_URL = '/insights?week=last';
 
 /** The period Insights opens on: this week, or last week when opened from the Monday notification. */
-export function startPeriod(day: string, week?: string | string[]): Period {
+export function startPeriod(day: string, week?: string | string[], month?: string | string[]): Period {
+  // From the home page's "See where it went": that month (this month runs to today).
+  if (typeof month === 'string' && /^\d{4}-\d{2}$/.test(month)) return periodFor('month', month === day.slice(0, 7) ? day : `${month}-01`);
   const p = periodFor('week', day);
   return week === 'last' ? shiftPeriod(p, -1) : p;
 }
