@@ -184,3 +184,10 @@ test('the 10pm reminder asks about the trip on trip days and opens the Work side
   const open = { ...s, trips: [{ id: 't2', name: 'Paris', from: '2026-12-10', to: null }] };
   expect(eveningReminder(open, new Date('2026-12-12T22:00:00Z')).body).toContain('Paris');
 });
+
+test('the claim document says who it is to, and leaves dates out of an undated claim', () => {
+  const s = startTrip(base, 'Award lunch', null, now, 'Westminster <Business> School');
+  const html = claimHtml(claimsList(s, now).find((c) => c.name === 'Award lunch')!, {}, 'Chi');
+  expect(html).toContain('Claim to: Westminster &lt;Business&gt; School');
+  expect(html).toMatch(/Chi · 0 purchases/);
+});

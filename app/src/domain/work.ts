@@ -310,7 +310,8 @@ th{font-size:12px;color:#666;text-transform:uppercase}.num{text-align:right;whit
 .total td{font-weight:700;font-size:16px;border-bottom:none}figure{margin:24px 0;page-break-inside:avoid}img{max-width:100%;max-height:900px;border:1px solid #ddd}
 figcaption{color:#666;font-size:12px;margin-top:4px}h2{font-size:16px;margin-top:32px;page-break-before:always}</style></head><body>
 <h1>Expense claim: ${esc(c.name)}</h1>
-<div class="meta">${claimant ? `${esc(claimant)} · ` : ''}${niceDay(c.from)}${c.to !== c.from ? ` to ${niceDay(c.to)}` : ''} · ${c.lines.length} ${c.lines.length === 1 ? 'purchase' : 'purchases'}</div>
+${c.payer ? `<div class="meta"><b>Claim to: ${esc(c.payer)}</b></div>
+` : ''}<div class="meta">${claimant ? `${esc(claimant)} · ` : ''}${c.dated ? `${niceDay(c.from)}${c.to !== c.from ? ` to ${niceDay(c.to)}` : ''} · ` : ''}${c.lines.length} ${c.lines.length === 1 ? 'purchase' : 'purchases'}</div>
 <table><thead><tr><th>Date</th><th>Shop</th><th>What</th><th class="num">Claimed</th></tr></thead><tbody>${rows}
 <tr class="total"><td colspan="3">Total to pay back</td><td class="num">${gbp(c.totalPence)}</td></tr></tbody></table>
 ${c.personalPence ? `<p class="note">Personal items on these receipts (${gbp(c.personalPence)}) were paid personally and are not claimed.</p>` : ''}
