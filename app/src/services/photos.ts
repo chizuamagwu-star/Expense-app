@@ -25,3 +25,6 @@ export async function getPhotos(ids: string[]): Promise<Record<string, string[]>
 export async function deletePhotos(expenseId: string): Promise<void> {
   try { await Storage.removeItem(key(expenseId)); } catch { /* already gone */ }
 }
+
+export async function allPhotos(): Promise<Record<string, string[]>> { return {}; }
+export async function putAllPhotos(_all: Record<string, string[]>): Promise<void> { /* website only */ }

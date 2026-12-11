@@ -38,6 +38,16 @@ export function update(change: (s: AppState) => AppState): void {
   listeners.forEach((l) => l());
 }
 
+/** Replaces everything saved on this device (used only when moving the website to its new address). */
+export function replaceSaved(raw: string): void {
+  const old = storage.get(KEY);
+  if (old) storage.set(`${KEY}/before-move-${Date.now()}`, old);
+  storage.set(KEY, raw);
+  state = null;
+  load();
+  listeners.forEach((l) => l());
+}
+
 export function useAppState(): AppState {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, load, load);
 }

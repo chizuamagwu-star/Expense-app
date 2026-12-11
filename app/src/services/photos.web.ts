@@ -43,3 +43,17 @@ export async function getPhotos(ids: string[]): Promise<Record<string, string[]>
 export async function deletePhotos(expenseId: string): Promise<void> {
   try { await run('readwrite', (s) => s.delete(expenseId)); } catch { /* already gone */ }
 }
+
+/** Every stored photo and claim form, for moving to the app's new web address. */
+export async function allPhotos(): Promise<Record<string, string[]>> {
+  if (typeof indexedDB === 'undefined') return {};
+  try {
+    const keys = await run<IDBValidKey[]>('readonly', (s) => s.getAllKeys());
+    const values = await run<string[][]>('readonly', (s) => s.getAll());
+    return Object.fromEntries(keys.map((k, i) => [String(k), values[i]]));
+  } catch { return {}; }
+}
+
+export async function putAllPhotos(all: Record<string, string[]>): Promise<void> {
+  for (const [k, v] of Object.entries(all)) if (Array.isArray(v) && v.length) await savePhotos(k, v);
+}

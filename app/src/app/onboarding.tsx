@@ -1,7 +1,7 @@
 import { SharingSwitch } from '@/components/SharingSwitch';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { UK_CITIES } from '@/domain/sharing';
 import { StudentType } from '@/domain/types';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
@@ -31,6 +31,11 @@ export default function Onboarding() {
         <Text style={st.heroTitle}>Know where your money goes</Text>
         <Muted>Set a monthly limit, see what you spend on, make your grocery list in one tap, and learn what things cost here from students who’ve been through it.</Muted>
       </View>
+      {Platform.OS === 'web' ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/move')}>
+          <Text style={{ color: colours.accent, fontWeight: '600', fontSize: 15 }}>Used the app at the old address? Bring your spending ›</Text>
+        </Pressable>
+      ) : null}
 
       <Label>Which fits you best?</Label>
       {WHO.map((w) => (

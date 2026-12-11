@@ -53,6 +53,15 @@ jobs:
           npx expo export --platform web
           eas deploy --prod --non-interactive --json > deploy.json
           node -e "const d=require('./deploy.json');const u=d.production?.url||d.url||JSON.stringify(d);console.log('Website for friends: '+u)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the website at its new address (studentspend.expo.app)
+        if: env.EXPO_TOKEN != ''
+        # Same website, under a second Expo project whose address has no one's name in it. The old address keeps
+        # running the same build, which offers to move each person's data across and then sends them here.
+        run: |
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.slug='studentspend';if(j.expo.extra&&j.expo.extra.eas)delete j.expo.extra.eas.projectId;delete j.expo.updates;fs.writeFileSync('app.json',JSON.stringify(j,null,2))"
+          eas init --non-interactive --force
+          eas deploy --prod --dev-domain=studentspend --json > deploy-new.json
+          node -e "const d=require('./deploy-new.json');const u=d.production?.url||d.url||JSON.stringify(d);console.log('Website (new address): '+u)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: No token yet
         if: env.EXPO_TOKEN == ''
         working-directory: .
