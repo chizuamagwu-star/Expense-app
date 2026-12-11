@@ -1,0 +1,5 @@
+/** Browser preview storage. Some viewers refuse storage, so failures are ignored. */
+export const storage = {
+  get: (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } },
+  set: (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch { /* not kept */ } },
+};

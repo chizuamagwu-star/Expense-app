@@ -1,0 +1,68 @@
+name: Phone and web (Expo)
+
+# Publishes the app as an EAS Update for Expo Go, and as a website (EAS Hosting) friends can open on any phone.
+# Needs the EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens).
+on:
+  push:
+    branches: [expo/foundation, main]
+    paths: ['app/**', '.github/workflows/phone.yml']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.EXPO_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: expo/expo-github-action@v8
+        if: env.EXPO_TOKEN != ''
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install
+        if: env.EXPO_TOKEN != ''
+        run: npm ci
+      - name: Link to the Expo project (creates it the first time)
+        if: env.EXPO_TOKEN != ''
+        run: |
+          eas init --non-interactive --force
+          eas update:configure --platform all --non-interactive || true
+      - name: Publish update
+        if: env.EXPO_TOKEN != ''
+        run: |
+          eas update --branch phone --platform all --non-interactive \
+            --message "${GITHUB_SHA::7}: $(git log -1 --pretty=%s | cut -c1-60)" --json > update.json
+          GROUP=$(node -e "const u=require('./update.json');console.log(u[0].group)")
+          PROJECT=$(node -e "const u=require('./update.json');console.log(u[0].projectId||'')")
+          echo "Open on your phone: exp://u.expo.dev/update/$GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Expo page: https://expo.dev/projects/$PROJECT/updates/$GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish website for friends (EAS Hosting)
+        if: env.EXPO_TOKEN != ''
+        run: |
+          npx expo export --platform web
+          eas deploy --prod --non-interactive --json > deploy.json
+          node -e "const d=require('./deploy.json');const u=d.production?.url||d.url||JSON.stringify(d);console.log('Website for friends: '+u)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the website at its new address (studentspend.expo.app)
+        if: env.EXPO_TOKEN != ''
+        # Same website, under a second Expo project whose address has no one's name in it. The old address keeps
+        # running the same build, which offers to move each person's data across and then sends them here.
+        run: |
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.slug='studentspend';if(j.expo.extra&&j.expo.extra.eas)delete j.expo.extra.eas.projectId;delete j.expo.updates;fs.writeFileSync('app.json',JSON.stringify(j,null,2))"
+          eas init --non-interactive --force
+          eas deploy --prod --dev-domain=studentspend --json > deploy-new.json
+          node -e "const d=require('./deploy-new.json');const u=d.production?.url||d.url||JSON.stringify(d);console.log('Website (new address): '+u)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: No token yet
+        if: env.EXPO_TOKEN == ''
+        working-directory: .
+        run: echo "Add the EXPO_TOKEN repository secret to publish to Expo Go."

@@ -1,0 +1,1922 @@
+[
+ {
+  "name": "Tesco",
+  "category": "Groceries",
+  "patterns": [
+   "TESCO"
+  ]
+ },
+ {
+  "name": "Sainsbury's",
+  "category": "Groceries",
+  "patterns": [
+   "SAINSBURYS",
+   "SAINSBURY'S",
+   "JS ONLINE",
+   "SAINSBURY"
+  ]
+ },
+ {
+  "name": "Asda",
+  "category": "Groceries",
+  "patterns": [
+   "ASDA"
+  ]
+ },
+ {
+  "name": "Aldi",
+  "category": "Groceries",
+  "patterns": [
+   "ALDI"
+  ]
+ },
+ {
+  "name": "Lidl",
+  "category": "Groceries",
+  "patterns": [
+   "LIDL"
+  ]
+ },
+ {
+  "name": "Morrisons",
+  "category": "Groceries",
+  "patterns": [
+   "MORRISONS",
+   "WM MORRISON"
+  ]
+ },
+ {
+  "name": "Waitrose",
+  "category": "Groceries",
+  "patterns": [
+   "WAITROSE"
+  ]
+ },
+ {
+  "name": "Co-op",
+  "category": "Groceries",
+  "patterns": [
+   "CO OP",
+   "COOP",
+   "CO-OP",
+   "COOPERATIVE"
+  ]
+ },
+ {
+  "name": "M&S Food",
+  "category": "Groceries",
+  "patterns": [
+   "M&S SIMPLY FOOD",
+   "M&S FOOD",
+   "MARKS & SPENCER SIMPLY FOOD"
+  ]
+ },
+ {
+  "name": "Iceland",
+  "category": "Groceries",
+  "patterns": [
+   "ICELAND"
+  ]
+ },
+ {
+  "name": "Ocado",
+  "category": "Groceries",
+  "patterns": [
+   "OCADO"
+  ]
+ },
+ {
+  "name": "Farmfoods",
+  "category": "Groceries",
+  "patterns": [
+   "FARMFOODS"
+  ]
+ },
+ {
+  "name": "Spar",
+  "category": "Groceries",
+  "patterns": [
+   "SPAR"
+  ]
+ },
+ {
+  "name": "Budgens",
+  "category": "Groceries",
+  "patterns": [
+   "BUDGENS"
+  ]
+ },
+ {
+  "name": "Costcutter",
+  "category": "Groceries",
+  "patterns": [
+   "COSTCUTTER"
+  ]
+ },
+ {
+  "name": "Nisa",
+  "category": "Groceries",
+  "patterns": [
+   "NISA"
+  ]
+ },
+ {
+  "name": "One Stop",
+  "category": "Groceries",
+  "patterns": [
+   "ONE STOP"
+  ]
+ },
+ {
+  "name": "Londis",
+  "category": "Groceries",
+  "patterns": [
+   "LONDIS"
+  ]
+ },
+ {
+  "name": "Premier",
+  "category": "Groceries",
+  "patterns": [
+   "PREMIER STORES"
+  ]
+ },
+ {
+  "name": "Whole Foods",
+  "category": "Groceries",
+  "patterns": [
+   "WHOLE FOODS",
+   "WHOLEFDS"
+  ]
+ },
+ {
+  "name": "Planet Organic",
+  "category": "Groceries",
+  "patterns": [
+   "PLANET ORGANIC"
+  ]
+ },
+ {
+  "name": "Booths",
+  "category": "Groceries",
+  "patterns": [
+   "BOOTHS"
+  ]
+ },
+ {
+  "name": "Getir",
+  "category": "Groceries",
+  "patterns": [
+   "GETIR"
+  ]
+ },
+ {
+  "name": "Gorillas",
+  "category": "Groceries",
+  "patterns": [
+   "GORILLAS"
+  ]
+ },
+ {
+  "name": "Zapp",
+  "category": "Groceries",
+  "patterns": [
+   "ZAPP"
+  ]
+ },
+ {
+  "name": "Amazon Fresh",
+  "category": "Groceries",
+  "patterns": [
+   "AMAZON FRESH"
+  ]
+ },
+ {
+  "name": "Costco",
+  "category": "Groceries",
+  "patterns": [
+   "COSTCO"
+  ]
+ },
+ {
+  "name": "Bookers",
+  "category": "Groceries",
+  "patterns": [
+   "BOOKER"
+  ]
+ },
+ {
+  "name": "Wing Yip",
+  "category": "Groceries",
+  "patterns": [
+   "WING YIP"
+  ]
+ },
+ {
+  "name": "Seasons",
+  "category": "Groceries",
+  "patterns": [
+   "SEASONS SUPERMARKET"
+  ]
+ },
+ {
+  "name": "Pret A Manger",
+  "category": "Eating out",
+  "patterns": [
+   "PRET A MANGER",
+   "PRET"
+  ]
+ },
+ {
+  "name": "Costa",
+  "category": "Eating out",
+  "patterns": [
+   "COSTA"
+  ]
+ },
+ {
+  "name": "Starbucks",
+  "category": "Eating out",
+  "patterns": [
+   "STARBUCKS"
+  ]
+ },
+ {
+  "name": "Caffè Nero",
+  "category": "Eating out",
+  "patterns": [
+   "CAFFE NERO",
+   "NERO"
+  ]
+ },
+ {
+  "name": "Greggs",
+  "category": "Eating out",
+  "patterns": [
+   "GREGGS"
+  ]
+ },
+ {
+  "name": "McDonald's",
+  "category": "Eating out",
+  "patterns": [
+   "MCDONALDS",
+   "MCDONALD'S"
+  ]
+ },
+ {
+  "name": "KFC",
+  "category": "Eating out",
+  "patterns": [
+   "KFC"
+  ]
+ },
+ {
+  "name": "Burger King",
+  "category": "Eating out",
+  "patterns": [
+   "BURGER KING"
+  ]
+ },
+ {
+  "name": "Nando's",
+  "category": "Eating out",
+  "patterns": [
+   "NANDOS",
+   "NANDO'S"
+  ]
+ },
+ {
+  "name": "Wagamama",
+  "category": "Eating out",
+  "patterns": [
+   "WAGAMAMA"
+  ]
+ },
+ {
+  "name": "Leon",
+  "category": "Eating out",
+  "patterns": [
+   "LEON RESTAURANTS"
+  ]
+ },
+ {
+  "name": "Itsu",
+  "category": "Eating out",
+  "patterns": [
+   "ITSU"
+  ]
+ },
+ {
+  "name": "Wasabi",
+  "category": "Eating out",
+  "patterns": [
+   "WASABI"
+  ]
+ },
+ {
+  "name": "Subway",
+  "category": "Eating out",
+  "patterns": [
+   "SUBWAY"
+  ]
+ },
+ {
+  "name": "Five Guys",
+  "category": "Eating out",
+  "patterns": [
+   "FIVE GUYS"
+  ]
+ },
+ {
+  "name": "Pizza Express",
+  "category": "Eating out",
+  "patterns": [
+   "PIZZA EXPRESS",
+   "PIZZAEXPRESS"
+  ]
+ },
+ {
+  "name": "Domino's",
+  "category": "Eating out",
+  "patterns": [
+   "DOMINOS",
+   "DOMINO'S"
+  ]
+ },
+ {
+  "name": "Papa John's",
+  "category": "Eating out",
+  "patterns": [
+   "PAPA JOHNS"
+  ]
+ },
+ {
+  "name": "Pizza Hut",
+  "category": "Eating out",
+  "patterns": [
+   "PIZZA HUT"
+  ]
+ },
+ {
+  "name": "Deliveroo",
+  "category": "Eating out",
+  "patterns": [
+   "DELIVEROO"
+  ]
+ },
+ {
+  "name": "Just Eat",
+  "category": "Eating out",
+  "patterns": [
+   "JUST EAT",
+   "JUSTEAT"
+  ]
+ },
+ {
+  "name": "Uber Eats",
+  "category": "Eating out",
+  "patterns": [
+   "UBER EATS",
+   "UBEREATS",
+   "UBER * EATS"
+  ]
+ },
+ {
+  "name": "Wetherspoons",
+  "category": "Eating out",
+  "patterns": [
+   "WETHERSPOON",
+   "JD WETHERSPOON"
+  ]
+ },
+ {
+  "name": "Gail's",
+  "category": "Eating out",
+  "patterns": [
+   "GAILS",
+   "GAIL'S"
+  ]
+ },
+ {
+  "name": "Joe & The Juice",
+  "category": "Eating out",
+  "patterns": [
+   "JOE & THE JUICE",
+   "JOE AND THE JUICE"
+  ]
+ },
+ {
+  "name": "Tortilla",
+  "category": "Eating out",
+  "patterns": [
+   "TORTILLA"
+  ]
+ },
+ {
+  "name": "Chipotle",
+  "category": "Eating out",
+  "patterns": [
+   "CHIPOTLE"
+  ]
+ },
+ {
+  "name": "Wingstop",
+  "category": "Eating out",
+  "patterns": [
+   "WINGSTOP"
+  ]
+ },
+ {
+  "name": "Dishoom",
+  "category": "Eating out",
+  "patterns": [
+   "DISHOOM"
+  ]
+ },
+ {
+  "name": "Honest Burgers",
+  "category": "Eating out",
+  "patterns": [
+   "HONEST BURGERS"
+  ]
+ },
+ {
+  "name": "Côte",
+  "category": "Eating out",
+  "patterns": [
+   "COTE BRASSERIE"
+  ]
+ },
+ {
+  "name": "Zizzi",
+  "category": "Eating out",
+  "patterns": [
+   "ZIZZI"
+  ]
+ },
+ {
+  "name": "Bella Italia",
+  "category": "Eating out",
+  "patterns": [
+   "BELLA ITALIA"
+  ]
+ },
+ {
+  "name": "Frankie & Benny's",
+  "category": "Eating out",
+  "patterns": [
+   "FRANKIE & BENNYS"
+  ]
+ },
+ {
+  "name": "Toby Carvery",
+  "category": "Eating out",
+  "patterns": [
+   "TOBY CARVERY"
+  ]
+ },
+ {
+  "name": "Harvester",
+  "category": "Eating out",
+  "patterns": [
+   "HARVESTER"
+  ]
+ },
+ {
+  "name": "Black Sheep Coffee",
+  "category": "Eating out",
+  "patterns": [
+   "BLACK SHEEP COFFEE"
+  ]
+ },
+ {
+  "name": "Department of Coffee",
+  "category": "Eating out",
+  "patterns": [
+   "DEPARTMENT OF COFFEE"
+  ]
+ },
+ {
+  "name": "Paul",
+  "category": "Eating out",
+  "patterns": [
+   "PAUL UK"
+  ]
+ },
+ {
+  "name": "Benugo",
+  "category": "Eating out",
+  "patterns": [
+   "BENUGO"
+  ]
+ },
+ {
+  "name": "Crussh",
+  "category": "Eating out",
+  "patterns": [
+   "CRUSSH"
+  ]
+ },
+ {
+  "name": "Tim Hortons",
+  "category": "Eating out",
+  "patterns": [
+   "TIM HORTONS"
+  ]
+ },
+ {
+  "name": "Popeyes",
+  "category": "Eating out",
+  "patterns": [
+   "POPEYES"
+  ]
+ },
+ {
+  "name": "Taco Bell",
+  "category": "Eating out",
+  "patterns": [
+   "TACO BELL"
+  ]
+ },
+ {
+  "name": "Krispy Kreme",
+  "category": "Eating out",
+  "patterns": [
+   "KRISPY KREME"
+  ]
+ },
+ {
+  "name": "Shake Shack",
+  "category": "Eating out",
+  "patterns": [
+   "SHAKE SHACK"
+  ]
+ },
+ {
+  "name": "TfL",
+  "category": "Transport",
+  "patterns": [
+   "TFL",
+   "TRANSPORT FOR LONDON",
+   "TFL TRAVEL CH"
+  ]
+ },
+ {
+  "name": "Uber",
+  "category": "Transport",
+  "patterns": [
+   "UBER TRIP",
+   "UBER BV",
+   "UBER"
+  ]
+ },
+ {
+  "name": "Bolt",
+  "category": "Transport",
+  "patterns": [
+   "BOLT"
+  ]
+ },
+ {
+  "name": "Addison Lee",
+  "category": "Transport",
+  "patterns": [
+   "ADDISON LEE"
+  ]
+ },
+ {
+  "name": "FreeNow",
+  "category": "Transport",
+  "patterns": [
+   "FREENOW",
+   "FREE NOW"
+  ]
+ },
+ {
+  "name": "Lime",
+  "category": "Transport",
+  "patterns": [
+   "LIME"
+  ]
+ },
+ {
+  "name": "Santander Cycles",
+  "category": "Transport",
+  "patterns": [
+   "SANTANDER CYCLES"
+  ]
+ },
+ {
+  "name": "Shell",
+  "category": "Transport",
+  "patterns": [
+   "SHELL"
+  ]
+ },
+ {
+  "name": "BP",
+  "category": "Transport",
+  "patterns": [
+   "BP"
+  ]
+ },
+ {
+  "name": "Esso",
+  "category": "Transport",
+  "patterns": [
+   "ESSO"
+  ]
+ },
+ {
+  "name": "Texaco",
+  "category": "Transport",
+  "patterns": [
+   "TEXACO"
+  ]
+ },
+ {
+  "name": "RingGo",
+  "category": "Transport",
+  "patterns": [
+   "RINGGO"
+  ]
+ },
+ {
+  "name": "PayByPhone",
+  "category": "Transport",
+  "patterns": [
+   "PAYBYPHONE"
+  ]
+ },
+ {
+  "name": "JustPark",
+  "category": "Transport",
+  "patterns": [
+   "JUSTPARK"
+  ]
+ },
+ {
+  "name": "NCP",
+  "category": "Transport",
+  "patterns": [
+   "NCP"
+  ]
+ },
+ {
+  "name": "Dart Charge",
+  "category": "Transport",
+  "patterns": [
+   "DART CHARGE"
+  ]
+ },
+ {
+  "name": "Stagecoach",
+  "category": "Transport",
+  "patterns": [
+   "STAGECOACH"
+  ]
+ },
+ {
+  "name": "Arriva",
+  "category": "Transport",
+  "patterns": [
+   "ARRIVA"
+  ]
+ },
+ {
+  "name": "First Bus",
+  "category": "Transport",
+  "patterns": [
+   "FIRST BUS",
+   "FIRSTBUS"
+  ]
+ },
+ {
+  "name": "National Express",
+  "category": "Transport",
+  "patterns": [
+   "NATIONAL EXPRESS"
+  ]
+ },
+ {
+  "name": "Megabus",
+  "category": "Transport",
+  "patterns": [
+   "MEGABUS"
+  ]
+ },
+ {
+  "name": "Zipcar",
+  "category": "Transport",
+  "patterns": [
+   "ZIPCAR"
+  ]
+ },
+ {
+  "name": "Tesla Supercharger",
+  "category": "Transport",
+  "patterns": [
+   "TESLA"
+  ]
+ },
+ {
+  "name": "Pod Point",
+  "category": "Transport",
+  "patterns": [
+   "POD POINT"
+  ]
+ },
+ {
+  "name": "Ionity",
+  "category": "Transport",
+  "patterns": [
+   "IONITY"
+  ]
+ },
+ {
+  "name": "Bee Network",
+  "category": "Transport",
+  "patterns": [
+   "BEE NETWORK"
+  ]
+ },
+ {
+  "name": "Trainline",
+  "category": "Travel",
+  "patterns": [
+   "TRAINLINE",
+   "THETRAINLINE"
+  ]
+ },
+ {
+  "name": "LNER",
+  "category": "Travel",
+  "patterns": [
+   "LNER"
+  ]
+ },
+ {
+  "name": "Avanti West Coast",
+  "category": "Travel",
+  "patterns": [
+   "AVANTI"
+  ]
+ },
+ {
+  "name": "GWR",
+  "category": "Travel",
+  "patterns": [
+   "GWR",
+   "GREAT WESTERN RAIL"
+  ]
+ },
+ {
+  "name": "Southern",
+  "category": "Travel",
+  "patterns": [
+   "SOUTHERN RAIL"
+  ]
+ },
+ {
+  "name": "Thameslink",
+  "category": "Travel",
+  "patterns": [
+   "THAMESLINK"
+  ]
+ },
+ {
+  "name": "Southeastern",
+  "category": "Travel",
+  "patterns": [
+   "SOUTHEASTERN"
+  ]
+ },
+ {
+  "name": "South Western Railway",
+  "category": "Travel",
+  "patterns": [
+   "SOUTH WESTERN RAIL",
+   "SWR"
+  ]
+ },
+ {
+  "name": "CrossCountry",
+  "category": "Travel",
+  "patterns": [
+   "CROSSCOUNTRY"
+  ]
+ },
+ {
+  "name": "Northern",
+  "category": "Travel",
+  "patterns": [
+   "NORTHERN RAIL"
+  ]
+ },
+ {
+  "name": "ScotRail",
+  "category": "Travel",
+  "patterns": [
+   "SCOTRAIL"
+  ]
+ },
+ {
+  "name": "Eurostar",
+  "category": "Travel",
+  "patterns": [
+   "EUROSTAR"
+  ]
+ },
+ {
+  "name": "Heathrow Express",
+  "category": "Travel",
+  "patterns": [
+   "HEATHROW EXPRESS"
+  ]
+ },
+ {
+  "name": "Gatwick Express",
+  "category": "Travel",
+  "patterns": [
+   "GATWICK EXPRESS"
+  ]
+ },
+ {
+  "name": "British Airways",
+  "category": "Travel",
+  "patterns": [
+   "BRITISH AIRWAYS",
+   "BRITISH A"
+  ]
+ },
+ {
+  "name": "easyJet",
+  "category": "Travel",
+  "patterns": [
+   "EASYJET"
+  ]
+ },
+ {
+  "name": "Ryanair",
+  "category": "Travel",
+  "patterns": [
+   "RYANAIR"
+  ]
+ },
+ {
+  "name": "Jet2",
+  "category": "Travel",
+  "patterns": [
+   "JET2"
+  ]
+ },
+ {
+  "name": "Virgin Atlantic",
+  "category": "Travel",
+  "patterns": [
+   "VIRGIN ATLANTIC"
+  ]
+ },
+ {
+  "name": "Wizz Air",
+  "category": "Travel",
+  "patterns": [
+   "WIZZ AIR",
+   "WIZZAIR"
+  ]
+ },
+ {
+  "name": "Booking.com",
+  "category": "Travel",
+  "patterns": [
+   "BOOKING COM",
+   "BOOKING.COM"
+  ]
+ },
+ {
+  "name": "Airbnb",
+  "category": "Travel",
+  "patterns": [
+   "AIRBNB"
+  ]
+ },
+ {
+  "name": "Premier Inn",
+  "category": "Travel",
+  "patterns": [
+   "PREMIER INN"
+  ]
+ },
+ {
+  "name": "Travelodge",
+  "category": "Travel",
+  "patterns": [
+   "TRAVELODGE"
+  ]
+ },
+ {
+  "name": "Expedia",
+  "category": "Travel",
+  "patterns": [
+   "EXPEDIA"
+  ]
+ },
+ {
+  "name": "Hotels.com",
+  "category": "Travel",
+  "patterns": [
+   "HOTELS COM"
+  ]
+ },
+ {
+  "name": "Hilton",
+  "category": "Travel",
+  "patterns": [
+   "HILTON"
+  ]
+ },
+ {
+  "name": "Marriott",
+  "category": "Travel",
+  "patterns": [
+   "MARRIOTT"
+  ]
+ },
+ {
+  "name": "British Gas",
+  "category": "Bills",
+  "patterns": [
+   "BRITISH GAS"
+  ]
+ },
+ {
+  "name": "Octopus Energy",
+  "category": "Bills",
+  "patterns": [
+   "OCTOPUS ENERGY"
+  ]
+ },
+ {
+  "name": "EDF",
+  "category": "Bills",
+  "patterns": [
+   "EDF ENERGY",
+   "EDF"
+  ]
+ },
+ {
+  "name": "E.ON",
+  "category": "Bills",
+  "patterns": [
+   "EON NEXT",
+   "E ON",
+   "EON"
+  ]
+ },
+ {
+  "name": "OVO",
+  "category": "Bills",
+  "patterns": [
+   "OVO ENERGY",
+   "OVO"
+  ]
+ },
+ {
+  "name": "Scottish Power",
+  "category": "Bills",
+  "patterns": [
+   "SCOTTISHPOWER",
+   "SCOTTISH POWER"
+  ]
+ },
+ {
+  "name": "Thames Water",
+  "category": "Bills",
+  "patterns": [
+   "THAMES WATER"
+  ]
+ },
+ {
+  "name": "BT",
+  "category": "Bills",
+  "patterns": [
+   "BT GROUP",
+   "BT"
+  ]
+ },
+ {
+  "name": "Sky",
+  "category": "Bills",
+  "patterns": [
+   "SKY DIGITAL",
+   "SKY UK",
+   "SKY"
+  ]
+ },
+ {
+  "name": "Virgin Media",
+  "category": "Bills",
+  "patterns": [
+   "VIRGIN MEDIA"
+  ]
+ },
+ {
+  "name": "Vodafone",
+  "category": "Bills",
+  "patterns": [
+   "VODAFONE"
+  ]
+ },
+ {
+  "name": "EE",
+  "category": "Bills",
+  "patterns": [
+   "EE LIMITED",
+   "EE"
+  ]
+ },
+ {
+  "name": "O2",
+  "category": "Bills",
+  "patterns": [
+   "O2"
+  ]
+ },
+ {
+  "name": "Three",
+  "category": "Bills",
+  "patterns": [
+   "THREE UK",
+   "H3G"
+  ]
+ },
+ {
+  "name": "giffgaff",
+  "category": "Bills",
+  "patterns": [
+   "GIFFGAFF"
+  ]
+ },
+ {
+  "name": "Lebara",
+  "category": "Bills",
+  "patterns": [
+   "LEBARA"
+  ]
+ },
+ {
+  "name": "Lyca Mobile",
+  "category": "Bills",
+  "patterns": [
+   "LYCA"
+  ]
+ },
+ {
+  "name": "TV Licence",
+  "category": "Bills",
+  "patterns": [
+   "TV LICENCE",
+   "TVL"
+  ]
+ },
+ {
+  "name": "Council Tax",
+  "category": "Bills",
+  "patterns": [
+   "COUNCIL TAX"
+  ]
+ },
+ {
+  "name": "HMRC",
+  "category": "Bills",
+  "patterns": [
+   "HMRC"
+  ]
+ },
+ {
+  "name": "DVLA",
+  "category": "Bills",
+  "patterns": [
+   "DVLA"
+  ]
+ },
+ {
+  "name": "Hyperoptic",
+  "category": "Bills",
+  "patterns": [
+   "HYPEROPTIC"
+  ]
+ },
+ {
+  "name": "Community Fibre",
+  "category": "Bills",
+  "patterns": [
+   "COMMUNITY FIBRE"
+  ]
+ },
+ {
+  "name": "Plusnet",
+  "category": "Bills",
+  "patterns": [
+   "PLUSNET"
+  ]
+ },
+ {
+  "name": "TalkTalk",
+  "category": "Bills",
+  "patterns": [
+   "TALKTALK"
+  ]
+ },
+ {
+  "name": "Aviva",
+  "category": "Bills",
+  "patterns": [
+   "AVIVA"
+  ]
+ },
+ {
+  "name": "Admiral",
+  "category": "Bills",
+  "patterns": [
+   "ADMIRAL"
+  ]
+ },
+ {
+  "name": "Direct Line",
+  "category": "Bills",
+  "patterns": [
+   "DIRECT LINE"
+  ]
+ },
+ {
+  "name": "Lemonade",
+  "category": "Bills",
+  "patterns": [
+   "LEMONADE"
+  ]
+ },
+ {
+  "name": "iCloud",
+  "category": "Bills",
+  "patterns": [
+   "APPLE COM BILL",
+   "APPLE.COM/BILL",
+   "APPLE COM"
+  ]
+ },
+ {
+  "name": "Google Storage",
+  "category": "Bills",
+  "patterns": [
+   "GOOGLE STORAGE",
+   "GOOGLE ONE"
+  ]
+ },
+ {
+  "name": "Amazon",
+  "category": "Shopping",
+  "patterns": [
+   "AMAZON",
+   "AMZN",
+   "AMZ MKTP",
+   "AMAZON CO UK"
+  ]
+ },
+ {
+  "name": "eBay",
+  "category": "Shopping",
+  "patterns": [
+   "EBAY"
+  ]
+ },
+ {
+  "name": "Argos",
+  "category": "Shopping",
+  "patterns": [
+   "ARGOS"
+  ]
+ },
+ {
+  "name": "John Lewis",
+  "category": "Shopping",
+  "patterns": [
+   "JOHN LEWIS"
+  ]
+ },
+ {
+  "name": "Marks & Spencer",
+  "category": "Shopping",
+  "patterns": [
+   "MARKS & SPENCER",
+   "MARKS AND SPENCER",
+   "M&S"
+  ]
+ },
+ {
+  "name": "Primark",
+  "category": "Shopping",
+  "patterns": [
+   "PRIMARK"
+  ]
+ },
+ {
+  "name": "Next",
+  "category": "Shopping",
+  "patterns": [
+   "NEXT RETAIL",
+   "NEXT DIRECTORY"
+  ]
+ },
+ {
+  "name": "H&M",
+  "category": "Shopping",
+  "patterns": [
+   "H&M",
+   "H & M"
+  ]
+ },
+ {
+  "name": "Zara",
+  "category": "Shopping",
+  "patterns": [
+   "ZARA"
+  ]
+ },
+ {
+  "name": "Uniqlo",
+  "category": "Shopping",
+  "patterns": [
+   "UNIQLO"
+  ]
+ },
+ {
+  "name": "TK Maxx",
+  "category": "Shopping",
+  "patterns": [
+   "TK MAXX",
+   "TKMAXX"
+  ]
+ },
+ {
+  "name": "IKEA",
+  "category": "Shopping",
+  "patterns": [
+   "IKEA"
+  ]
+ },
+ {
+  "name": "B&Q",
+  "category": "Shopping",
+  "patterns": [
+   "B&Q",
+   "B & Q"
+  ]
+ },
+ {
+  "name": "Screwfix",
+  "category": "Shopping",
+  "patterns": [
+   "SCREWFIX"
+  ]
+ },
+ {
+  "name": "Wickes",
+  "category": "Shopping",
+  "patterns": [
+   "WICKES"
+  ]
+ },
+ {
+  "name": "Currys",
+  "category": "Shopping",
+  "patterns": [
+   "CURRYS"
+  ]
+ },
+ {
+  "name": "Apple Store",
+  "category": "Shopping",
+  "patterns": [
+   "APPLE STORE",
+   "APPLE RETAIL"
+  ]
+ },
+ {
+  "name": "Wilko",
+  "category": "Shopping",
+  "patterns": [
+   "WILKO"
+  ]
+ },
+ {
+  "name": "The Range",
+  "category": "Shopping",
+  "patterns": [
+   "THE RANGE"
+  ]
+ },
+ {
+  "name": "Dunelm",
+  "category": "Shopping",
+  "patterns": [
+   "DUNELM"
+  ]
+ },
+ {
+  "name": "Home Bargains",
+  "category": "Shopping",
+  "patterns": [
+   "HOME BARGAINS"
+  ]
+ },
+ {
+  "name": "B&M",
+  "category": "Shopping",
+  "patterns": [
+   "B&M",
+   "B & M BARGAINS"
+  ]
+ },
+ {
+  "name": "Poundland",
+  "category": "Shopping",
+  "patterns": [
+   "POUNDLAND"
+  ]
+ },
+ {
+  "name": "Sports Direct",
+  "category": "Shopping",
+  "patterns": [
+   "SPORTS DIRECT",
+   "SPORTSDIRECT"
+  ]
+ },
+ {
+  "name": "JD Sports",
+  "category": "Shopping",
+  "patterns": [
+   "JD SPORTS"
+  ]
+ },
+ {
+  "name": "ASOS",
+  "category": "Shopping",
+  "patterns": [
+   "ASOS"
+  ]
+ },
+ {
+  "name": "Shein",
+  "category": "Shopping",
+  "patterns": [
+   "SHEIN"
+  ]
+ },
+ {
+  "name": "Temu",
+  "category": "Shopping",
+  "patterns": [
+   "TEMU"
+  ]
+ },
+ {
+  "name": "Etsy",
+  "category": "Shopping",
+  "patterns": [
+   "ETSY"
+  ]
+ },
+ {
+  "name": "Vinted",
+  "category": "Shopping",
+  "patterns": [
+   "VINTED"
+  ]
+ },
+ {
+  "name": "Waterstones",
+  "category": "Shopping",
+  "patterns": [
+   "WATERSTONES"
+  ]
+ },
+ {
+  "name": "WHSmith",
+  "category": "Shopping",
+  "patterns": [
+   "WH SMITH",
+   "WHSMITH"
+  ]
+ },
+ {
+  "name": "Smyths",
+  "category": "Shopping",
+  "patterns": [
+   "SMYTHS"
+  ]
+ },
+ {
+  "name": "Hobbycraft",
+  "category": "Shopping",
+  "patterns": [
+   "HOBBYCRAFT"
+  ]
+ },
+ {
+  "name": "Pets at Home",
+  "category": "Shopping",
+  "patterns": [
+   "PETS AT HOME"
+  ]
+ },
+ {
+  "name": "Selfridges",
+  "category": "Shopping",
+  "patterns": [
+   "SELFRIDGES"
+  ]
+ },
+ {
+  "name": "Harrods",
+  "category": "Shopping",
+  "patterns": [
+   "HARRODS"
+  ]
+ },
+ {
+  "name": "Matalan",
+  "category": "Shopping",
+  "patterns": [
+   "MATALAN"
+  ]
+ },
+ {
+  "name": "New Look",
+  "category": "Shopping",
+  "patterns": [
+   "NEW LOOK"
+  ]
+ },
+ {
+  "name": "River Island",
+  "category": "Shopping",
+  "patterns": [
+   "RIVER ISLAND"
+  ]
+ },
+ {
+  "name": "Clarks",
+  "category": "Shopping",
+  "patterns": [
+   "CLARKS"
+  ]
+ },
+ {
+  "name": "Netflix",
+  "category": "Entertainment",
+  "patterns": [
+   "NETFLIX"
+  ]
+ },
+ {
+  "name": "Spotify",
+  "category": "Entertainment",
+  "patterns": [
+   "SPOTIFY"
+  ]
+ },
+ {
+  "name": "Disney+",
+  "category": "Entertainment",
+  "patterns": [
+   "DISNEY PLUS",
+   "DISNEYPLUS"
+  ]
+ },
+ {
+  "name": "Amazon Prime",
+  "category": "Entertainment",
+  "patterns": [
+   "PRIME VIDEO",
+   "AMAZON PRIME",
+   "AMZN PRIME"
+  ]
+ },
+ {
+  "name": "YouTube Premium",
+  "category": "Entertainment",
+  "patterns": [
+   "YOUTUBE PREMIUM",
+   "GOOGLE YOUTUBE"
+  ]
+ },
+ {
+  "name": "Apple Music",
+  "category": "Entertainment",
+  "patterns": [
+   "APPLE MUSIC"
+  ]
+ },
+ {
+  "name": "NOW",
+  "category": "Entertainment",
+  "patterns": [
+   "NOWTV",
+   "NOW TV"
+  ]
+ },
+ {
+  "name": "Odeon",
+  "category": "Entertainment",
+  "patterns": [
+   "ODEON"
+  ]
+ },
+ {
+  "name": "Vue",
+  "category": "Entertainment",
+  "patterns": [
+   "VUE CINEMAS",
+   "VUE"
+  ]
+ },
+ {
+  "name": "Cineworld",
+  "category": "Entertainment",
+  "patterns": [
+   "CINEWORLD"
+  ]
+ },
+ {
+  "name": "Everyman",
+  "category": "Entertainment",
+  "patterns": [
+   "EVERYMAN"
+  ]
+ },
+ {
+  "name": "Picturehouse",
+  "category": "Entertainment",
+  "patterns": [
+   "PICTUREHOUSE"
+  ]
+ },
+ {
+  "name": "Ticketmaster",
+  "category": "Entertainment",
+  "patterns": [
+   "TICKETMASTER"
+  ]
+ },
+ {
+  "name": "See Tickets",
+  "category": "Entertainment",
+  "patterns": [
+   "SEETICKETS",
+   "SEE TICKETS"
+  ]
+ },
+ {
+  "name": "Eventbrite",
+  "category": "Entertainment",
+  "patterns": [
+   "EVENTBRITE"
+  ]
+ },
+ {
+  "name": "Dice",
+  "category": "Entertainment",
+  "patterns": [
+   "DICE FM"
+  ]
+ },
+ {
+  "name": "PlayStation",
+  "category": "Entertainment",
+  "patterns": [
+   "PLAYSTATION",
+   "SONY INTERACTIVE"
+  ]
+ },
+ {
+  "name": "Xbox",
+  "category": "Entertainment",
+  "patterns": [
+   "XBOX",
+   "MICROSOFT XBOX"
+  ]
+ },
+ {
+  "name": "Steam",
+  "category": "Entertainment",
+  "patterns": [
+   "STEAM",
+   "STEAMPOWERED"
+  ]
+ },
+ {
+  "name": "Nintendo",
+  "category": "Entertainment",
+  "patterns": [
+   "NINTENDO"
+  ]
+ },
+ {
+  "name": "Audible",
+  "category": "Entertainment",
+  "patterns": [
+   "AUDIBLE"
+  ]
+ },
+ {
+  "name": "Kindle",
+  "category": "Entertainment",
+  "patterns": [
+   "KINDLE"
+  ]
+ },
+ {
+  "name": "PureGym",
+  "category": "Fitness",
+  "patterns": [
+   "PUREGYM",
+   "PURE GYM"
+  ]
+ },
+ {
+  "name": "The Gym Group",
+  "category": "Fitness",
+  "patterns": [
+   "GYM GROUP",
+   "THE GYM"
+  ]
+ },
+ {
+  "name": "David Lloyd",
+  "category": "Fitness",
+  "patterns": [
+   "DAVID LLOYD"
+  ]
+ },
+ {
+  "name": "Better",
+  "category": "Fitness",
+  "patterns": [
+   "BETTER LEISURE",
+   "GLL"
+  ]
+ },
+ {
+  "name": "Boots",
+  "category": "Health",
+  "patterns": [
+   "BOOTS"
+  ]
+ },
+ {
+  "name": "Superdrug",
+  "category": "Personal care",
+  "patterns": [
+   "SUPERDRUG"
+  ]
+ },
+ {
+  "name": "Lloyds Pharmacy",
+  "category": "Health",
+  "patterns": [
+   "LLOYDS PHARMACY"
+  ]
+ },
+ {
+  "name": "Well Pharmacy",
+  "category": "Health",
+  "patterns": [
+   "WELL PHARMACY"
+  ]
+ },
+ {
+  "name": "Specsavers",
+  "category": "Health",
+  "patterns": [
+   "SPECSAVERS"
+  ]
+ },
+ {
+  "name": "Vision Express",
+  "category": "Health",
+  "patterns": [
+   "VISION EXPRESS"
+  ]
+ },
+ {
+  "name": "Bupa",
+  "category": "Health",
+  "patterns": [
+   "BUPA"
+  ]
+ },
+ {
+  "name": "Holland & Barrett",
+  "category": "Health",
+  "patterns": [
+   "HOLLAND & BARRETT",
+   "HOLLAND AND BARRETT"
+  ]
+ },
+ {
+  "name": "Pharmacy2U",
+  "category": "Health",
+  "patterns": [
+   "PHARMACY2U"
+  ]
+ },
+ {
+  "name": "NHS",
+  "category": "Health",
+  "patterns": [
+   "NHS"
+  ]
+ },
+ {
+  "name": "Mydentist",
+  "category": "Health",
+  "patterns": [
+   "MYDENTIST"
+  ]
+ },
+ {
+  "name": "Toni & Guy",
+  "category": "Personal care",
+  "patterns": [
+   "TONI & GUY",
+   "TONI AND GUY"
+  ]
+ },
+ {
+  "name": "Rush",
+  "category": "Personal care",
+  "patterns": [
+   "RUSH HAIR"
+  ]
+ },
+ {
+  "name": "The Body Shop",
+  "category": "Personal care",
+  "patterns": [
+   "BODY SHOP"
+  ]
+ },
+ {
+  "name": "Lush",
+  "category": "Personal care",
+  "patterns": [
+   "LUSH"
+  ]
+ },
+ {
+  "name": "Sephora",
+  "category": "Personal care",
+  "patterns": [
+   "SEPHORA"
+  ]
+ },
+ {
+  "name": "Space NK",
+  "category": "Personal care",
+  "patterns": [
+   "SPACE NK"
+  ]
+ },
+ {
+  "name": "Treatwell",
+  "category": "Personal care",
+  "patterns": [
+   "TREATWELL"
+  ]
+ },
+ {
+  "name": "Fresha",
+  "category": "Personal care",
+  "patterns": [
+   "FRESHA"
+  ]
+ },
+ {
+  "name": "Booksy",
+  "category": "Personal care",
+  "patterns": [
+   "BOOKSY"
+  ]
+ },
+ {
+  "name": "Nuffield Health",
+  "category": "Fitness",
+  "patterns": [
+   "NUFFIELD HEALTH",
+   "NUFFIELD FITNESS"
+  ]
+ },
+ {
+  "name": "Virgin Active",
+  "category": "Fitness",
+  "patterns": [
+   "VIRGIN ACTIVE"
+  ]
+ },
+ {
+  "name": "Anytime Fitness",
+  "category": "Fitness",
+  "patterns": [
+   "ANYTIME FITNESS"
+  ]
+ },
+ {
+  "name": "Fitness First",
+  "category": "Fitness",
+  "patterns": [
+   "FITNESS FIRST"
+  ]
+ },
+ {
+  "name": "Gymbox",
+  "category": "Fitness",
+  "patterns": [
+   "GYMBOX"
+  ]
+ },
+ {
+  "name": "Third Space",
+  "category": "Fitness",
+  "patterns": [
+   "THIRD SPACE"
+  ]
+ },
+ {
+  "name": "Everlast Gyms",
+  "category": "Fitness",
+  "patterns": [
+   "EVERLAST GYM"
+  ]
+ },
+ {
+  "name": "JD Gyms",
+  "category": "Fitness",
+  "patterns": [
+   "JD GYM"
+  ]
+ },
+ {
+  "name": "Snap Fitness",
+  "category": "Fitness",
+  "patterns": [
+   "SNAP FITNESS"
+  ]
+ },
+ {
+  "name": "Barry's",
+  "category": "Fitness",
+  "patterns": [
+   "BARRYS",
+   "BARRY S BOOTCAMP",
+   "BARRYS BOOTCAMP"
+  ]
+ },
+ {
+  "name": "1Rebel",
+  "category": "Fitness",
+  "patterns": [
+   "1REBEL"
+  ]
+ },
+ {
+  "name": "F45 Training",
+  "category": "Fitness",
+  "patterns": [
+   "F45"
+  ]
+ },
+ {
+  "name": "Psycle",
+  "category": "Fitness",
+  "patterns": [
+   "PSYCLE"
+  ]
+ },
+ {
+  "name": "ClassPass",
+  "category": "Fitness",
+  "patterns": [
+   "CLASSPASS"
+  ]
+ },
+ {
+  "name": "Strava",
+  "category": "Fitness",
+  "patterns": [
+   "STRAVA"
+  ]
+ }
+]
