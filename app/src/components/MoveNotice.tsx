@@ -12,6 +12,8 @@ const short = NEW_HOME.replace('https://', '');
 export function MoveNotice() {
   const [step, setStep] = useState<'ask' | 'moving' | 'moved' | 'stuck' | 'filed' | 'hidden'>('ask');
   const old = onOldAddress();
+  // A Home Screen app (iPhone) has its own data and can't hand it to another page, so the moving file comes first.
+  const homeScreen = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
   const raw = old ? savedRaw() : null;
   const nothingHere = !raw || !hasSpending(restoreState(raw));
   useEffect(() => { if (old && (nothingHere || alreadyMoved())) goToNewHome(); }, [old, nothingHere]);
@@ -37,7 +39,7 @@ export function MoveNotice() {
           ) : step === 'filed' ? (
             <>
               <Title>Moving file saved</Title>
-              <Muted>Open {short}, tap “Bring my spending from a moving file” and choose the file you just saved (my-spending-moving-file.json).</Muted>
+              <Muted>Add {short} to your Home Screen (in Safari: Share, then Add to Home Screen) and open the new icon. Tap “Used the app at the old address? Bring your spending”, then choose the file you just saved (my-spending-moving-file.json). Then delete this old icon.</Muted>
               <Button title={`Go to ${short}`} onPress={goToNewHome} />
             </>
           ) : (
@@ -46,8 +48,17 @@ export function MoveNotice() {
               <Text style={st.addr}>{short}</Text>
               <Muted>Your spending is kept only on this phone, under this address. Tap below to take it with you. It goes straight from this page to the new one, nothing is uploaded.</Muted>
               {step === 'stuck' ? <Text style={st.warn}>The new page didn’t open or didn’t answer. Try once more, or save a moving file instead.</Text> : null}
-              <Button title={step === 'moving' ? 'Moving… keep both pages open' : 'Move my spending'} disabled={step === 'moving'} onPress={move} />
-              {step === 'stuck' ? <Button title="Save a moving file" kind="plain" onPress={async () => { await saveMovingFile(); setStep('filed'); }} /> : null}
+              {homeScreen ? (
+                <>
+                  <Muted>You’re using the Home Screen app, so save a moving file (choose Save to Files), add {short} to your Home Screen, and open the moving file there.</Muted>
+                  <Button title="Save a moving file" onPress={async () => { await saveMovingFile(); setStep('filed'); }} />
+                </>
+              ) : (
+                <>
+                  <Button title={step === 'moving' ? 'Moving… keep both pages open' : 'Move my spending'} disabled={step === 'moving'} onPress={move} />
+                  {step === 'stuck' ? <Button title="Save a moving file" kind="plain" onPress={async () => { await saveMovingFile(); setStep('filed'); }} /> : null}
+                </>
+              )}
               <Button title="Not now" kind="plain" onPress={() => setStep('hidden')} />
             </>
           )}
