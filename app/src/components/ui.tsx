@@ -24,7 +24,7 @@ export function Field(props: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 4 }}>
       <Label>{props.label}</Label>
-      <TextInput placeholderTextColor={colours.muted} {...props} style={[s.input, props.style]} />
+      <TextInput placeholderTextColor={colours.muted} accessibilityLabel={props.label} {...props} style={[s.input, props.style]} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { merchantName } from '@/domain/breakdown';
 import { foreignLabel, guessMode, SECTIONS, setClaimMeta, TRAVEL_MODES } from '@/domain/claimSections';
@@ -7,6 +7,8 @@ import { format, money } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { AppState } from '@/domain/types';
 import { Claim, ClaimLine } from '@/domain/work';
+import { approvalText } from '@/domain/approval';
+import { approvalStatus } from '@/services/approvals';
 import { Card, Muted } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { update } from '@/state/store';
@@ -129,3 +131,34 @@ const st = StyleSheet.create({
   link: { fontSize: 14, color: colours.accent, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: colours.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15, color: colours.text, backgroundColor: 'white' },
 });
+
+/** Approve by link: where the claim is up to with the approver. Checks for an answer when the claim opens. */
+export function ApprovalCard({ c }: { c: Claim }) {
+  const a = c.meta.approval;
+  const [checking, setChecking] = useState(false);
+  const apply = useCallback((r: Awaited<ReturnType<typeof approvalStatus>>) => {
+    if (!a) return;
+    if (r.status !== a.status || (r.note ?? undefined) !== a.note) {
+      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined } }));
+    }
+  }, [a, c.key]);
+  const check = () => {
+    if (!a) return;
+    setChecking(true);
+    approvalStatus(a.id, a.ownerToken).then(apply, () => undefined).finally(() => setChecking(false));
+  };
+  // Look for an answer when the claim opens (offline or expired: keep what we know).
+  useEffect(() => { if (a?.status === 'waiting') approvalStatus(a.id, a.ownerToken).then(apply, () => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!a) return null;
+  const tone = a.status === 'approved' ? colours.accent : a.status === 'sentBack' ? colours.danger : colours.amber;
+  return (
+    <Card style={{ gap: 6, borderColor: tone }}>
+      <Text style={[st.name, { color: tone }]}>{approvalText(a)}</Text>
+      <Muted>Sent {new Date(a.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{a.decidedAt ? ` · answered ${new Date(a.decidedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}</Muted>
+      <View style={{ flexDirection: 'row', gap: 18 }}>
+        {a.status === 'waiting' ? <Text style={st.link} onPress={check}>{checking ? 'Checking…' : 'Check for an answer'}</Text> : null}
+        <Text style={st.link} onPress={() => router.push({ pathname: '/send-approval', params: { key: c.key } })}>{a.status === 'sentBack' ? 'Fix it and send again' : 'Send the link again'}</Text>
+      </View>
+    </Card>
+  );
+}

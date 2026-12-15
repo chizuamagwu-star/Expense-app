@@ -49,6 +49,11 @@ async function fillOne(template: ArrayBuffer, cells: Record<string, Cell>): Prom
   const path = 'xl/worksheets/sheet1.xml';
   const doc = new DOMParser().parseFromString(await zip.file(path)!.async('string'), 'application/xml');
   for (const [ref, v] of Object.entries(cells)) setCell(doc, ref, v);
+  // Drop the blank form's saved results (all zero), so every app works the codes and totals out afresh.
+  for (const f of Array.from(doc.getElementsByTagNameNS(NS, 'f'))) {
+    const c = f.parentNode as Element;
+    for (const v of Array.from(c.getElementsByTagNameNS(NS, 'v'))) c.removeChild(v);
+  }
   zip.file(path, new XMLSerializer().serializeToString(doc));
   // Have Excel recalculate the codes and totals when it opens the file.
   const wb = await zip.file('xl/workbook.xml')!.async('string');

@@ -5,21 +5,22 @@ import { format, money } from '@/domain/money';
 
 import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
-import { ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
+import { ApprovalCard, ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
 import { colours } from '@/components/theme';
 import { downloadExcel, downloadPack, downloadPdf, emailClaim, fullExports } from '@/services/claimFiles';
 import { downloadE1 } from '@/services/e1File';
 import { update, useAppState } from '@/state/store';
 
-type Way = 'email' | 'pdf' | 'excel' | 'pack' | 'e1' | 'form';
+type Way = 'approve' | 'email' | 'pdf' | 'excel' | 'pack' | 'e1' | 'form';
 const SEND_WAYS: [Way, string, string, string][] = ([
+  ['approve', '✅', 'Send for approval', 'A private link: your approver opens it in a browser and taps Approve'],
   ['email', '📧', 'Email it', 'The PDF attached, the message written for you'],
   ['pdf', '📄', 'Download PDF', 'Your work items, total, VAT and receipt photos'],
   ['excel', '📊', 'Excel file', 'One row per receipt, for expense software'],
   ['pack', '🗂️', 'Claim pack (zip)', 'Receipt photos named to match, plus the Excel file and PDF'],
   ['e1', '🏛️', 'Imperial E1 form (Excel)', 'Imperial College’s own expense form, every line filled in'],
   ['form', '📝', 'Fill in my school’s or company’s form', 'Upload their PDF form once, it’s filled in for you'],
-] as [Way, string, string, string][]).filter(([w]) => fullExports || w === 'email' || w === 'excel');
+] as [Way, string, string, string][]).filter(([w]) => fullExports || w === 'approve' || w === 'email' || w === 'excel');
 
 const ADD_WAYS = [
   ['receipt', '🧾', 'Snap a receipt'],
@@ -41,6 +42,7 @@ export default function ClaimScreen() {
 
   async function send(way: Way) {
     if (!c) return;
+    if (way === 'approve') { router.push({ pathname: '/send-approval', params: { key: c.key } }); return; }
     if (way === 'form') { router.push({ pathname: '/claim-form', params: { key: c.key } }); return; }
     setBusy(way); setDone('');
     const who = state.profile.claimant?.fullName || state.profile.name || '';
@@ -61,6 +63,7 @@ export default function ClaimScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Claim' }} />
+      <ApprovalCard c={c} />
       <Card style={{ gap: 4 }}>
         <Muted>{c.name}{c.payer ? ` · for ${c.payer}` : ''}</Muted>
         <Text style={st.total}>{format(money(c.totalPence))}</Text>

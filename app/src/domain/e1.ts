@@ -15,7 +15,7 @@ const proper = (s: string) => s.toLowerCase().replace(/(^|[\s/(])([a-z])/g, (_m,
 const pounds = (p: number) => Math.round(p) / 100;
 
 function description(l: ClaimLine): string {
-  const what = l.workItems.length ? l.workItems.map((i) => i.product ?? i.name).join(', ') : l.expense.category ?? '';
+  const what = l.workItems.map((i) => i.product ?? i.name).join(', ');
   return [merchantName(l.expense), what].filter(Boolean).join(': ').slice(0, 120);
 }
 

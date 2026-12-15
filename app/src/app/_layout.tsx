@@ -30,6 +30,8 @@ export default function RootLayout() {
         <Stack.Screen name="claim/[key]" options={{ title: 'Claim' }} />
         <Stack.Screen name="mileage" options={{ presentation: 'modal', title: 'I drove' }} />
         <Stack.Screen name="claimant" options={{ title: 'Your details for claims' }} />
+        <Stack.Screen name="send-approval" options={{ presentation: 'modal', title: 'Send for approval' }} />
+        <Stack.Screen name="approve/[id]" options={{ title: 'Expense claim to approve' }} />
         <Stack.Screen name="move" options={{ title: 'Bring your spending' }} />
         <Stack.Screen name="claim-form" options={{ title: 'Their claim form' }} />
       </Stack>
