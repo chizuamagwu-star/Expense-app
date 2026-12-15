@@ -1,4 +1,5 @@
 import { PurchaseWork } from '@/components/PurchaseWork';
+import { ClaimFormDetails } from '@/components/ClaimFormDetails';
 import { WORK_BLUE } from '@/components/SideSwitch';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -68,6 +69,7 @@ export default function EditExpense() {
     <Screen>
       <Stack.Screen options={{ title: 'Purchase' }} />
       <PurchaseWork e={e} sorting={sort === '1'} onAttachPhoto={attachPhoto} />
+      <ClaimFormDetails e={e} />
       <Field label="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
       <Field label="Where?" placeholder="Shop" value={shop} onChangeText={setShop} />
       <ShopLine e={e} visit={e.isWork && !personalPence(e) ? 0 : visitNumber(state.expenses, e)} />

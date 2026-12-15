@@ -1,21 +1,23 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { merchantName } from '@/domain/breakdown';
 import { format, money } from '@/domain/money';
-import { dayKey, dayTitle } from '@/domain/month';
+
 import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
-import { Button, Card, Field, Label, Muted, Screen, Title } from '@/components/ui';
+import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
+import { ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
 import { colours } from '@/components/theme';
 import { downloadExcel, downloadPack, downloadPdf, emailClaim, fullExports } from '@/services/claimFiles';
+import { downloadE1 } from '@/services/e1File';
 import { update, useAppState } from '@/state/store';
 
-type Way = 'email' | 'pdf' | 'excel' | 'pack' | 'form';
+type Way = 'email' | 'pdf' | 'excel' | 'pack' | 'e1' | 'form';
 const SEND_WAYS: [Way, string, string, string][] = ([
   ['email', '📧', 'Email it', 'The PDF attached, the message written for you'],
   ['pdf', '📄', 'Download PDF', 'Your work items, total, VAT and receipt photos'],
   ['excel', '📊', 'Excel file', 'One row per receipt, for expense software'],
   ['pack', '🗂️', 'Claim pack (zip)', 'Receipt photos named to match, plus the Excel file and PDF'],
+  ['e1', '🏛️', 'Imperial E1 form (Excel)', 'Imperial College’s own expense form, every line filled in'],
   ['form', '📝', 'Fill in my school’s or company’s form', 'Upload their PDF form once, it’s filled in for you'],
 ] as [Way, string, string, string][]).filter(([w]) => fullExports || w === 'email' || w === 'excel');
 
@@ -33,7 +35,6 @@ export default function ClaimScreen() {
   const c = claimsList(state, new Date()).find((x) => x.key === key);
   const [busy, setBusy] = useState<Way | null>(null);
   const [done, setDone] = useState('');
-  const [name, setName] = useState(state.profile.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!c) return <Screen><Muted>This claim has nothing on it any more.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
   const tripId = c.key.startsWith('trip:') ? c.key.slice(5) : null;
@@ -42,7 +43,7 @@ export default function ClaimScreen() {
     if (!c) return;
     if (way === 'form') { router.push({ pathname: '/claim-form', params: { key: c.key } }); return; }
     setBusy(way); setDone('');
-    const who = name.trim();
+    const who = state.profile.claimant?.fullName || state.profile.name || '';
     try {
       if (way === 'email') {
         const r = await emailClaim(c, who);
@@ -50,12 +51,12 @@ export default function ClaimScreen() {
         setDone(r === 'mailto' ? 'The PDF has downloaded and an email has opened with the message. Attach the PDF and send it.' : r === 'shared' ? 'Marked as sent.' : '');
       } else if (way === 'pdf') { if (await downloadPdf(c, who)) setDone('PDF downloaded.'); }
       else if (way === 'excel') { if (await downloadExcel(c)) setDone(fullExports ? 'Excel file downloaded.' : 'Shared.'); }
+      else if (way === 'e1') { const n = await downloadE1(c, state.profile); if (n) setDone(n > 1 ? `E1 downloaded: ${n} forms in a zip, because there were more lines than one form holds.` : 'E1 downloaded. Check it, then sign and send it with your receipts.'); }
       else if (way === 'pack') { if (await downloadPack(c, who)) setDone('Claim pack downloaded. Unzip it to see the photos, Excel file and PDF.'); }
     } catch {
       setDone('Sorry, that didn’t work. Try again, or try another way.');
     } finally { setBusy(null); }
   }
-  const saveName = () => update((s) => ({ ...s, profile: { ...s.profile, name: name.trim() } }));
 
   return (
     <Screen>
@@ -64,6 +65,7 @@ export default function ClaimScreen() {
         <Muted>{c.name}{c.payer ? ` · for ${c.payer}` : ''}</Muted>
         <Text style={st.total}>{format(money(c.totalPence))}</Text>
         <Muted>to get back · {c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}{c.personalPence ? ` · ${format(money(c.personalPence))} was yours, not claimed` : ''}</Muted>
+        <ClaimMoney c={c} />
         <Text style={[st.status, c.paidAt ? { color: colours.accent } : null]}>{claimStatus(c)}</Text>
       </Card>
 
@@ -78,6 +80,11 @@ export default function ClaimScreen() {
                 <Text style={st.name}>›</Text>
               </Pressable>
             ))}
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/mileage', params: { claim: c.key } })} style={[st.row, st.line]}>
+              <Text style={{ fontSize: 22 }}>🚗</Text>
+              <Text style={[st.name, { flex: 1 }]}>I drove (mileage)</Text>
+              <Text style={st.name}>›</Text>
+            </Pressable>
           </Card>
           <Muted>Snapping lets you take a photo or choose one from your gallery.</Muted>
         </>
@@ -85,20 +92,10 @@ export default function ClaimScreen() {
 
       <Label>On this claim</Label>
       {c.lines.length ? (
-        <Card style={{ gap: 0, paddingVertical: 2 }}>
-          {c.lines.map((l, i) => (
-            <Pressable key={l.expense.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/expense/[id]', params: { id: l.expense.id } })} style={[st.row, i > 0 && st.line]}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={st.name}>{merchantName(l.expense)}</Text>
-                <Muted>{dayTitle(new Date(`${dayKey(new Date(l.expense.occurredAt))}T12:00:00Z`))}{(l.expense.photoCount ?? 0) > 0 ? ' · 🧾 receipt' : ''}</Muted>
-                {l.personalCount ? <Muted>{l.personalCount} {l.personalCount === 1 ? 'item' : 'items'} yours ({format(money(l.personalPence))}), not claimed</Muted> : null}
-              </View>
-              <Text style={st.name}>{format(money(l.workPence))} ›</Text>
-            </Pressable>
-          ))}
-        </Card>
+        <ClaimLines c={c} />
       ) : <Card><Muted>Nothing on this claim yet.</Muted></Card>}
-      <Muted>Tap a purchase to switch items between Work and Mine.</Muted>
+      <Muted>Tap a purchase to switch items between Work and Mine, or change where it goes on the form.</Muted>
+      <ClaimDetails c={c} state={state} />
 
       {c.ongoing && tripId ? (
         <Button title="Close claim" kind="plain" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
@@ -106,10 +103,16 @@ export default function ClaimScreen() {
       {c.lines.length ? (
         <>
           <Label>Send it</Label>
-          <Field label="Your name (goes on the claim)" placeholder="e.g. Chi Amagwu" value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} autoComplete="name" />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/claimant')} style={st.who}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={st.name}>{state.profile.claimant?.fullName || state.profile.name || 'Add your name'}</Text>
+              <Muted>{state.profile.claimant?.fullName || state.profile.name ? 'Your details for claim forms' : 'It goes on the claim, with your staff number and, for students and visitors, bank details'}</Muted>
+            </View>
+            <Text style={st.name}>›</Text>
+          </Pressable>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {SEND_WAYS.map(([way, icon, title, sub], i) => (
-              <Pressable key={way} accessibilityRole="button" disabled={!!busy} onPress={() => { saveName(); void send(way); }} style={[st.row, i > 0 && st.line, busy && busy !== way ? { opacity: 0.4 } : null]}>
+              <Pressable key={way} accessibilityRole="button" disabled={!!busy} onPress={() => { void send(way); }} style={[st.row, i > 0 && st.line, busy && busy !== way ? { opacity: 0.4 } : null]}>
                 <Text style={{ fontSize: 22 }}>{icon}</Text>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={st.name}>{busy === way ? 'Making it…' : title}</Text>
@@ -150,5 +153,6 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   name: { fontSize: 15, fontWeight: '600', color: colours.text },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, backgroundColor: 'white', borderWidth: StyleSheet.hairlineWidth, borderColor: colours.line },
   done: { fontSize: 14, color: colours.accent, fontWeight: '600' },
 });

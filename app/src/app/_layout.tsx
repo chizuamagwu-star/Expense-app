@@ -28,6 +28,8 @@ export default function RootLayout() {
         <Stack.Screen name="insights/shop" options={{ title: '' }} />
         <Stack.Screen name="work" options={{ title: 'Work claims' }} />
         <Stack.Screen name="claim/[key]" options={{ title: 'Claim' }} />
+        <Stack.Screen name="mileage" options={{ presentation: 'modal', title: 'I drove' }} />
+        <Stack.Screen name="claimant" options={{ title: 'Your details for claims' }} />
         <Stack.Screen name="move" options={{ title: 'Bring your spending' }} />
         <Stack.Screen name="claim-form" options={{ title: 'Their claim form' }} />
       </Stack>
