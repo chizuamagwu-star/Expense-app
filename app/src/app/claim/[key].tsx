@@ -99,6 +99,13 @@ export default function ClaimScreen() {
       ) : <Card><Muted>Nothing on this claim yet.</Muted></Card>}
       <Muted>Tap a purchase to switch items between Work and Mine, or change where it goes on the form.</Muted>
       <ClaimDetails c={c} state={state} />
+      <Pressable accessibilityRole="button" onPress={() => router.push('/claimant')} style={st.who}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={st.name}>{state.profile.claimant?.fullName || state.profile.name || 'Add your name'}</Text>
+          <Muted>{state.profile.claimant?.fullName || state.profile.name ? 'Your details for claim forms' : 'It goes on the claim, with your staff number and, for students and visitors, bank details'}</Muted>
+        </View>
+        <Text style={st.name}>›</Text>
+      </Pressable>
 
       {c.ongoing && tripId ? (
         <Button title="Close claim" kind="plain" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
@@ -106,13 +113,6 @@ export default function ClaimScreen() {
       {c.lines.length ? (
         <>
           <Label>Send it</Label>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/claimant')} style={st.who}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.name}>{state.profile.claimant?.fullName || state.profile.name || 'Add your name'}</Text>
-              <Muted>{state.profile.claimant?.fullName || state.profile.name ? 'Your details for claim forms' : 'It goes on the claim, with your staff number and, for students and visitors, bank details'}</Muted>
-            </View>
-            <Text style={st.name}>›</Text>
-          </Pressable>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {SEND_WAYS.map(([way, icon, title, sub], i) => (
               <Pressable key={way} accessibilityRole="button" disabled={!!busy} onPress={() => { void send(way); }} style={[st.row, i > 0 && st.line, busy && busy !== way ? { opacity: 0.4 } : null]}>
