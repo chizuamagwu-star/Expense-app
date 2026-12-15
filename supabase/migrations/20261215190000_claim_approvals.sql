@@ -20,9 +20,18 @@ alter table public.claim_approvals enable row level security;
 create index claim_approvals_expires on public.claim_approvals (expires_at);
 create index claim_approvals_created on public.claim_approvals (created_at);
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('claim-photos', 'claim-photos', false, 4194304, array['image/jpeg', 'image/png'])
-on conflict (id) do nothing;
+-- The photo bucket (Supabase Storage; skipped on a plain Postgres used for tests).
+do $$ begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('claim-photos', 'claim-photos', false, 4194304, array['image/jpeg', 'image/png'])
+    on conflict (id) do nothing;
+  end if;
+end $$;
 
-grant select, insert, update, delete on public.claim_approvals to service_role;
-revoke all on public.claim_approvals from anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select, insert, update, delete on public.claim_approvals to service_role;
+    revoke all on public.claim_approvals from anon, authenticated;
+  end if;
+end $$;
