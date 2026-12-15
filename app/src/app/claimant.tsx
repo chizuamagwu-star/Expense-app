@@ -4,6 +4,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Claimant } from '@/domain/types';
 import { Button, Card, Field, Label, Muted, Screen } from '@/components/ui';
 import { colours } from '@/components/theme';
+import { DobPicker } from '@/components/DobPicker';
 import { update, useAppState } from '@/state/store';
 
 /** Your details for claim forms. Asked once; the student/visitor part only if that's you. */
@@ -31,7 +32,8 @@ export default function ClaimantScreen() {
       </Card>
       {c.studentOrVisitor ? (
         <>
-          <Field label="Date of birth" placeholder="DD/MM/YYYY" value={c.dateOfBirth ?? ''} onChangeText={set('dateOfBirth')} />
+          <Muted>Forms ask people who aren’t on the payroll for these, so finance can set you up and pay you by bank transfer. Fill in only what your school or company asks for.</Muted>
+          <DobPicker value={c.dateOfBirth} onChange={set('dateOfBirth')} />
           <Field label="Home address" placeholder="House, street, town" value={c.address ?? ''} onChangeText={set('address')} multiline />
           <Field label="Postcode" value={c.postcode ?? ''} onChangeText={set('postcode')} autoCapitalize="characters" />
           <Label>Bank (to be paid back)</Label>
