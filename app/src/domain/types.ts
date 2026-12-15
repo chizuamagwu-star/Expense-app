@@ -6,7 +6,7 @@ export type Category = string;
 export const OTHER = 'Other';
 
 /** How a purchase got into the app. */
-export type Source = 'manual' | 'receipt' | 'till-screen' | 'item-photo' | 'shortcut' | 'notification';
+export type Source = 'manual' | 'receipt' | 'till-screen' | 'item-photo' | 'shortcut' | 'notification' | 'mileage';
 export type Status = 'auto' | 'needsReview' | 'confirmed';
 
 /** One line from a receipt, or the single item from an item photo. */
@@ -54,6 +54,55 @@ export type Expense = {
   adjustments?: { name: string; pence: number }[];
   /** VAT shown on the receipt, already included in the prices; companies can often reclaim it. */
   vatPence?: number;
+  /** Where it goes on a claim form, if you changed it (otherwise guessed, see domain/claimSections). */
+  claimSection?: ClaimSection;
+  /** Travel: how you went, and from where to where ("Heathrow" to "Hotel"). */
+  travel?: { mode?: TravelMode; from?: string; to?: string; returnTrip?: boolean };
+  /** Mileage (source 'mileage'): miles driven in your own car, paid at ratePence a mile. */
+  mileage?: { miles: number; ratePence: number };
+  /** A work meal with others: who it was with. Makes it Entertainment on the claim. */
+  guests?: { name: string; organisation: string; count: number; nonStaff: boolean };
+  /** Paid in another currency: what the receipt said. amountPence is the pounds it came to. */
+  foreign?: { currency: string; amountMinor: number };
+  /** The claim form's expense type for "Hotels, meals and other" (e.g. "HOTEL / SUBSISTENCE", "BOOKS"). */
+  expenseType?: string;
+};
+
+export type ClaimSection = 'travel' | 'mileage' | 'entertainment' | 'other';
+/** The E1 form's travel modes. */
+export type TravelMode = 'AIR TRAVEL' | 'RAIL' | 'TAXI' | 'CAR HIRE' | 'CAR PARKING' | 'OTHER';
+
+/** Extra details for claim forms. Kept on this device only; bank details never leave it except in your own form. */
+export type Claimant = {
+  /** "Dr Jane Smith" */
+  fullName?: string;
+  /** College ID (CID) or staff number. */
+  staffId?: string;
+  /** Students, casual staff and visitors fill in the box below on the E1; employees don't. */
+  studentOrVisitor?: boolean;
+  dateOfBirth?: string;
+  address?: string;
+  postcode?: string;
+  bankName?: string;
+  bankBranch?: string;
+  sortCode?: string;
+  accountNumber?: string;
+};
+
+/** Per-claim details: advance, budget codes, abroad. Kept in AppState.claims by claim key. */
+export type ClaimMeta = {
+  sentAt?: string;
+  paidAt?: string;
+  /** Cash advance or per diem you were given for this claim. */
+  advancePence?: number;
+  costCentre?: string;
+  project?: string;
+  /** The trip was outside the UK/EU (the E1 ticks "Non UK/EU" and uses other budget codes). */
+  abroad?: boolean;
+  /** What it was for, as the form's "Purpose of claim". Defaults to the claim's name. */
+  purpose?: string;
+  /** Approve by link: where it is on the server, and what the approver said. */
+  approval?: { id: string; ownerToken: string; approverEmail?: string; sentAt: string; status: 'waiting' | 'approved' | 'sentBack'; note?: string; decidedAt?: string };
 };
 
 /** Learned from the user's corrections. Always beats automatic guesses. */
@@ -106,6 +155,8 @@ export type Profile = {
   onboardedAt: string | null;
   /** Your name as it goes on claims; asked the first time you export one. */
   name?: string;
+  /** Details some claim forms need (staff ID, and for students and visitors: date of birth, address, bank). */
+  claimant?: Claimant;
 };
 
 export const defaultProfile = (): Profile => ({ studentType: null, city: 'London', shareTotals: true, onboardedAt: null });
@@ -134,7 +185,9 @@ export type AppState = {
   /** Work trips: everything captured between from and to counts as work. */
   trips: Trip[];
   /** When each claim was sent and paid back, by claim key ("trip:<id>" or "month:2026-12"). */
-  claims: Record<string, { sentAt?: string; paidAt?: string }>;
+  claims: Record<string, ClaimMeta>;
+  /** Budget codes used last time, offered on the next claim. */
+  lastCodes?: { costCentre?: string; project?: string };
   /** One-off data updates already applied to this person's saved data, so each runs once. */
   migrations: string[];
   /** Which side of the app is showing: your own money, or work. New spending goes to this side. */

@@ -2,9 +2,10 @@
 // yourself (cigarettes in a shop on a trip). The work part goes on the claim; your part stays in your own
 // spending, limit and Insights. The purchase total never changes and nothing is counted twice.
 import { merchantName } from './breakdown';
+import { sectionOf, settle } from './claimSections';
 import { format, money } from './money';
 import { dayKey, MONTH_NAMES } from './month';
-import { AppState, Expense, LineItem, newId, Trip } from './types';
+import { AppState, ClaimMeta, ClaimSection, Expense, LineItem, newId, Trip } from './types';
 
 const DAY_MS = 86_400_000;
 export const UNPAID_AFTER_DAYS = 14;
@@ -168,7 +169,7 @@ export function syncTrips(state: AppState, now: Date, onlyId?: string): AppState
 
 // ---- Claims ----
 
-export type ClaimLine = { expense: Expense; workPence: number; personalPence: number; workItems: LineItem[]; personalCount: number };
+export type ClaimLine = { expense: Expense; workPence: number; personalPence: number; workItems: LineItem[]; personalCount: number; section: ClaimSection };
 export type Claim = {
   key: string;
   name: string;
@@ -184,6 +185,11 @@ export type Claim = {
   dated: boolean;
   sentAt: string | null;
   paidAt: string | null;
+  /** Advance, budget codes, abroad, purpose, approval. */
+  meta: ClaimMeta;
+  /** After any advance: what's owed to you, or what you hand back. */
+  owedPence: number;
+  handBackPence: number;
 };
 
 const claimKeyOf = (e: Expense) => (e.tripId ? `trip:${e.tripId}` : `month:${dayKey(new Date(e.occurredAt)).slice(0, 7)}`);
@@ -206,17 +212,20 @@ export function claimsList(state: AppState, now: Date): Claim[] {
     const month = key.slice(6);
     const lines = list.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)).map((e) => ({
       expense: e, workPence: workPence(e), personalPence: personalPence(e),
-      workItems: e.items.filter(isWorkLine), personalCount: e.items.filter((l) => !isWorkLine(l)).length,
+      workItems: e.items.filter(isWorkLine), personalCount: e.items.filter((l) => !isWorkLine(l)).length, section: sectionOf(e),
     }));
     const status = state.claims?.[key] ?? {};
+    const totalPence = lines.reduce((t, l) => t + l.workPence, 0);
+    const owing = settle(totalPence, status.advancePence);
     out.push({
       key,
       name: trip ? trip.name : `Other work spending, ${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`,
       from: trip ? trip.from : days[0], to: trip ? trip.to ?? today : days[days.length - 1],
-      lines, totalPence: lines.reduce((t, l) => t + l.workPence, 0), personalPence: lines.reduce((t, l) => t + l.personalPence, 0),
+      lines, totalPence, personalPence: lines.reduce((t, l) => t + l.personalPence, 0),
       ongoing: !!trip && trip.to === null,
       payer: trip?.payer ?? null, dated: trip ? isDated(trip) : true,
       sentAt: status.sentAt ?? null, paidAt: status.paidAt ?? null,
+      meta: status, owedPence: owing.owed, handBackPence: owing.handBack,
     });
   }
   return out.sort((a, b) => b.to.localeCompare(a.to) || b.from.localeCompare(a.from));
