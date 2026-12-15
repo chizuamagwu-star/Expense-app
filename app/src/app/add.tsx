@@ -7,7 +7,7 @@ import { manualExpense, receiptExpense } from '@/domain/manualEntry';
 import { format, money, parseAmountToken } from '@/domain/money';
 import { suggestFromHistory } from '@/domain/prices';
 import { parseQuickAdd, QuickAddError } from '@/domain/quickAdd';
-import { checkReceipt, editLine, ParsedReceipt } from '@/domain/receipt';
+import { checkReceipt, editLine, Journey, ParsedReceipt } from '@/domain/receipt';
 import { dailyTotals, expensesOn, mergeReceiptParts } from '@/domain/days';
 import { dayKey, dayLabel, momentOn, monthOf, receiptDay, shiftDay } from '@/domain/month';
 import { ExpenseRow } from '@/components/Spending';
@@ -56,6 +56,8 @@ export default function AddScreen() {
   const [reading, setReading] = useState(false);
   const [parsed, setParsed] = useState<ParsedReceipt | null>(null);
   const [readNote, setReadNote] = useState<string | null>(null);
+  // Where a taxi, train or flight went, read from the receipt; you check it before saving.
+  const [journey, setJourney] = useState<Journey | null>(null);
   const [what, setWhat] = useState('');
   const [price, setPrice] = useState('');
   const [where, setWhere] = useState('');
@@ -87,7 +89,7 @@ export default function AddScreen() {
     else {
       setPhotoData(dataUrl ? [dataUrl] : []);
       setPhoto({ uri: asset.uri, ratio: asset.width && asset.height ? asset.width / asset.height : 3 / 4 });
-      setPhotoCount(1); setParsed(null);
+      setPhotoCount(1); setParsed(null); setJourney(null);
     }
     setReadNote(null); setReadOk(false); setEditing(null);
     if (!asset.base64) return;
@@ -108,6 +110,7 @@ export default function AddScreen() {
       if (amount !== null) setPrice((amount / 100).toFixed(2));
       if (receipt) {
         if (kind === 'receipt') setParsed(receipt);
+        if (kind === 'receipt' && receipt.journey) setJourney(receipt.journey);
         const shop = receipt.merchant ?? receipt.merchantRaw;
         if (shop) setWhere(shop);
         const printed = receiptDay(receipt.date, new Date());
@@ -119,6 +122,10 @@ export default function AddScreen() {
   }
 
   function onClaim(e: Expense): Expense { return claimId ? { ...setPurchaseWork(e, true), tripId: claimId } : e; }
+  function withJourney(e: Expense): Expense {
+    const from = journey?.from?.trim(), to = journey?.to?.trim();
+    return from || to ? { ...e, travel: { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(journey?.returnTrip ? { returnTrip: true } : {}) } } : e;
+  }
 
   function when(): Date { return momentOn(day, new Date()); }
   const sameDayKey = dayKey(when());
@@ -131,7 +138,7 @@ export default function AddScreen() {
     const expense = mode === 'receipt' && parsed?.items.length
       ? receiptExpense({ ...parsed, totalPence: pence, merchant: shopName, merchantRaw: where.trim() || parsed.merchantRaw }, when())
       : manualExpense({ what: what.trim() || (mode === 'till-screen' ? 'Card payment' : mode === 'receipt' ? 'Shopping' : ''), pricePence: pence, where, occurredAt: when(), source });
-    update((s) => ({ ...s, expenses: [...s.expenses, onClaim({ ...applyItemRules(expense, s.itemRules), photoCount: isPhoto ? photoData.length : 0 })] }));
+    update((s) => ({ ...s, expenses: [...s.expenses, onClaim({ ...withJourney(applyItemRules(expense, s.itemRules)), photoCount: isPhoto ? photoData.length : 0 })] }));
     if (isPhoto) void savePhotos(expense.id, photoData);
     if (expense.items.some((i) => i.productKey)) void syncSharedPrices();
     // A receipt with several items on a claim: straight to its Work | Mine list. Back from there returns to the claim.
@@ -180,7 +187,7 @@ export default function AddScreen() {
   }
 
   function backToChoices() {
-    setMode('choose'); setPhoto(null); setPhotoData([]); setParsed(null); setReadNote(null); setReadOk(false); setEditing(null); setError(null);
+    setMode('choose'); setPhoto(null); setPhotoData([]); setParsed(null); setJourney(null); setReadNote(null); setReadOk(false); setEditing(null); setError(null);
   }
 
   const isPhoto = mode === 'receipt' || mode === 'till-screen' || mode === 'item-photo';
@@ -223,7 +230,7 @@ export default function AddScreen() {
           </Pressable>
         </Modal>
       ) : null}
-      {isPhoto && photo && !reading ? <Button title="Retake photo" kind="plain" onPress={() => { setPhoto(null); setPhotoData([]); setParsed(null); setReadOk(false); setReadNote(null); }} /> : null}
+      {isPhoto && photo && !reading ? <Button title="Retake photo" kind="plain" onPress={() => { setPhoto(null); setPhotoData([]); setParsed(null); setJourney(null); setReadOk(false); setReadNote(null); }} /> : null}
 
       {reading && isPhoto ? (
         <Card style={st.readingCard}>
@@ -259,6 +266,16 @@ export default function AddScreen() {
             <Muted>Shared across the items: {parsed.adjustments.map((a) => `${a.name} ${a.pence < 0 ? '−' : '+'}${format(money(Math.abs(a.pence)))}`).join(', ')}</Muted>
           ) : null}
           {parsed?.vatPence ? <Muted>VAT included: {format(money(parsed.vatPence))}</Muted> : null}
+          {journey ? (
+            <View style={{ gap: 6, marginTop: 6 }}>
+              <Muted>Journey, from your receipt. Fix it if it’s wrong.</Muted>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}><Field label="From" value={journey.from ?? ''} onChangeText={(from) => setJourney({ ...journey, from })} /></View>
+                <View style={{ flex: 1 }}><Field label="To" value={journey.to ?? ''} onChangeText={(to) => setJourney({ ...journey, to })} /></View>
+              </View>
+              {journey.returnTrip ? <Muted>Return journey</Muted> : null}
+            </View>
+          ) : null}
           {check ? (
             <Text style={[st.check, !check.addsUp && { color: colours.warn }]}>
               {check.addsUp ? '✓ The items add up to the total.'

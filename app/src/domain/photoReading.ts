@@ -42,6 +42,10 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
   const items = folded.items;
   const vat = isInt(reading.vat_pence) && reading.vat_pence > 0 && reading.vat_pence <= MAX_PENCE ? reading.vat_pence : null;
 
+  const j = reading.journey as Record<string, unknown> | null | undefined;
+  const journey = j && typeof j === 'object' && (text(j.from) || text(j.to))
+    ? { from: text(j.from, 60), to: text(j.to, 60), returnTrip: j.return_trip === true } : null;
+
   if (!reading.readable) return { kind, readable: false, receipt: null, amountPence: null, itemName: null };
 
   if (kind === 'receipt') {
@@ -53,6 +57,7 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
       items,
       ...(folded.adjustments.length ? { adjustments: folded.adjustments } : {}),
       ...(vat ? { vatPence: vat } : {}),
+      ...(journey ? { journey } : {}),
     };
     return { kind, readable: true, receipt, amountPence: receipt.totalPence, itemName: null };
   }

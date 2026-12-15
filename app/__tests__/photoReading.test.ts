@@ -38,3 +38,13 @@ test('the reader\'s line labels and VAT come through; a service charge is shared
     items: [{ name: 'Wrap', price_pence: 1000, quantity: 1, kind: 'item' }, { name: 'Optional service', price_pence: 125, quantity: 1, kind: 'charge' }] } });
   expect(r?.receipt).toMatchObject({ vatPence: 188, adjustments: [{ name: 'Optional service', pence: 125 }], items: [{ name: 'Wrap', pricePence: 1125, shelfPence: 1000 }] });
 });
+
+describe('journey on a receipt', () => {
+  const base = { readable: true, merchant: 'Uber', total_pence: 2650, date: '2026-12-08', items: [], item_name: null, vat_pence: null };
+  test('kept, tidied, and null when empty', () => {
+    const r = readingFromServer({ kind: 'receipt', reading: { ...base, journey: { from: ' Euston Rd, London NW1 ', to: 'Birmingham New Street', return_trip: false } } });
+    expect(r?.receipt?.journey).toEqual({ from: 'Euston Rd, London NW1', to: 'Birmingham New Street', returnTrip: false });
+    expect(readingFromServer({ kind: 'receipt', reading: { ...base, journey: { from: null, to: '', return_trip: true } } })?.receipt?.journey).toBeUndefined();
+    expect(readingFromServer({ kind: 'receipt', reading: { ...base, journey: null } })?.receipt?.journey).toBeUndefined();
+  });
+});

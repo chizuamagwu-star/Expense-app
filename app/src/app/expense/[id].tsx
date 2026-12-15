@@ -108,7 +108,7 @@ export default function EditExpense() {
         const shown = active ? e.items.filter((i) => itemCategory(e, i.id) === active) : e.items;
         return (
           <Card style={{ gap: 8 }}>
-            <Title>{e.items.length} items</Title>
+            <Title>{e.items.length} {e.items.length === 1 ? 'item' : 'items'}</Title>
             {split.length > 1 ? (
               <View style={st.chips}>
                 {[{ category: null as string | null, pence: e.amountPence }, ...split].map((c) => {

@@ -121,3 +121,10 @@ describe('What was it?', () => {
     expect(kindOf(s.expenses[0])).toBe('guests');
   });
 });
+
+test('a journey read from the receipt puts it in Travel', () => {
+  const { sectionOf } = jest.requireActual('@/domain/claimSections');
+  const e = { id: 'j', amountPence: 900, currency: 'GBP', occurredAt: '2026-12-08T10:00:00Z', merchant: 'Speedy Cars', merchantRaw: 'Speedy Cars', category: 'Other', isWork: true, status: 'confirmed', confidence: 1, note: null, source: 'receipt', items: [], createdAt: '2026-12-08T10:00:00Z' };
+  expect(sectionOf(e)).toBe('other');
+  expect(sectionOf({ ...e, travel: { from: 'Leeds station', to: 'Hotel' } })).toBe('travel');
+});

@@ -61,6 +61,7 @@ export function sectionOf(e: Expense): ClaimSection {
   if (e.claimSection) return e.claimSection;
   if (e.guests && e.guests.count > 1) return 'entertainment';
   if (HOTEL.test(shop(e))) return 'other';
+  if (e.travel?.from || e.travel?.to) return 'travel';
   if (TRAVEL_CATS.has(e.category ?? '') || TAXI.test(shop(e)) || AIR.test(shop(e)) || RAIL.test(shop(e)) || PARK.test(shop(e)) || HIRE.test(shop(e))) return 'travel';
   return 'other';
 }

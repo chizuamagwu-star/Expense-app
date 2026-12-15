@@ -18,7 +18,10 @@ export type ParsedReceipt = {
   adjustments?: Adjustment[];
   /** VAT shown on the receipt; already included in the prices. */
   vatPence?: number | null;
+  /** Where a taxi, train or flight went, if the receipt or ticket shows it. */
+  journey?: Journey;
 };
+export type Journey = { from: string | null; to: string | null; returnTrip: boolean };
 
 const TOTAL = /\b(total|balance\s+due|amount\s+due|to\s+pay|grand\s+total)\b/i;
 const NOT_ITEM = /\b(sub\s*-?total|total|balance|change|cash|card|visa|mastercard|amex|contactless|debit|credit|vat|tax|tendered|paid|savings?\s+total|points|clubcard\s+points|nectar|auth|merchant|terminal|aid|pan|tel|www|thank|receipt|items?\s+sold)\b/i;
