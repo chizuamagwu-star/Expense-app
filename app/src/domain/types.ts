@@ -56,6 +56,8 @@ export type Expense = {
   vatPence?: number;
   /** Where it goes on a claim form, if you changed it (otherwise guessed, see domain/claimSections). */
   claimSection?: ClaimSection;
+  /** "What was it?" on a work purchase, if you picked it (see domain/claimSections WORK_KINDS). */
+  workKind?: WorkKind;
   /** Travel: how you went, and from where to where ("Heathrow" to "Hotel"). */
   travel?: { mode?: TravelMode; from?: string; to?: string; returnTrip?: boolean };
   /** Mileage (source 'mileage'): miles driven in your own car, paid at ratePence a mile. */
@@ -68,6 +70,7 @@ export type Expense = {
   expenseType?: string;
 };
 
+export type WorkKind = 'taxi' | 'train' | 'flight' | 'bus' | 'parking' | 'hire' | 'hotel' | 'meal' | 'guests' | 'other';
 export type ClaimSection = 'travel' | 'mileage' | 'entertainment' | 'other';
 /** The E1 form's travel modes. */
 export type TravelMode = 'AIR TRAVEL' | 'RAIL' | 'TAXI' | 'CAR HIRE' | 'CAR PARKING' | 'OTHER';

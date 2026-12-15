@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import {
-  COMMON_CURRENCIES, EXPENSE_TYPES, expenseTypeOf, foreignLabel, guessMode, isWorkMeal, SECTIONS, sectionOf, setExpenseType, setForeign,
-  setGuests, setSection, setTravel, TRAVEL_MODES, typeLabel,
+  COMMON_CURRENCIES, EXPENSE_TYPES, expenseTypeOf, foreignLabel, kindOf, sectionOf, setExpenseType, setForeign, setGuests, setKind,
+  setTravel, typeLabel, WORK_KINDS, workKind,
 } from '@/domain/claimSections';
 import { format, money } from '@/domain/money';
 import { dayKey } from '@/domain/month';
@@ -14,65 +14,66 @@ import { poundsPer } from '@/services/rates';
 import { update } from '@/state/store';
 
 /**
- * On a work purchase: where it goes on the claim form. Each question only shows when it applies (travel details
- * for travel, guests for a work meal, currency only if you say it wasn't pounds). Nothing is compulsory.
+ * On a work purchase: one question, "What was it?", which decides where it goes on the claim form. The app guesses;
+ * From/To only for journeys, guests only for a meal with guests, currency under More. Nothing is compulsory.
  */
 export function ClaimFormDetails({ e }: { e: Expense }) {
-  const section = sectionOf(e);
+  const kind = kindOf(e);
+  const k = workKind(kind);
+  const [picking, setPicking] = useState(false);
   const [types, setTypes] = useState(false);
-  const [guestsOpen, setGuestsOpen] = useState(!!e.guests);
+  const [more, setMore] = useState(false);
   const [fx, setFx] = useState(false);
-  if (!e.isWork || section === 'mileage') return null;
+  if (!e.isWork || sectionOf(e) === 'mileage') return null;
+  const hasRoute = !!(e.travel?.from || e.travel?.to);
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={st.h}>On the claim form</Text>
-      <View style={st.chips}>
-        {SECTIONS.filter((x) => x.key !== 'mileage').map((x) => (
-          <Chip key={x.key} on={section === x.key} label={`${x.icon} ${x.label}`} onPress={() => update((s) => setSection(s, e.id, x.key))} />
-        ))}
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Change what it was" onPress={() => setPicking(!picking)} style={st.row}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.small}>What was it?</Text>
+          <Text style={st.h}>{k.label}</Text>
+        </View>
+        <Text style={st.link}>{picking ? 'Close' : 'Change ›'}</Text>
+      </Pressable>
+      {picking ? (
+        <View style={st.chips}>
+          {WORK_KINDS.map((x) => <Chip key={x.key} on={kind === x.key} label={x.label} onPress={() => { update((s) => setKind(s, e.id, x.key)); setPicking(false); }} />)}
+        </View>
+      ) : null}
 
-      {section === 'travel' ? (
+      {k.journey ? (
         <>
-          <Muted>How did you travel?</Muted>
-          <View style={st.chips}>
-            {TRAVEL_MODES.map((m) => <Chip key={m.key} on={(e.travel?.mode ?? guessMode(e)) === m.key} label={m.label} onPress={() => update((s) => setTravel(s, e.id, { mode: m.key }))} />)}
-          </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Input label="From" value={e.travel?.from ?? ''} placeholder="e.g. Heathrow" onSave={(from) => update((s) => setTravel(s, e.id, { from }))} />
-            <Input label="To" value={e.travel?.to ?? ''} placeholder="e.g. Hotel" onSave={(to) => update((s) => setTravel(s, e.id, { to }))} />
+            <Input label="From" value={e.travel?.from ?? ''} placeholder="Optional" onSave={(from) => update((s) => setTravel(s, e.id, { from }))} />
+            <Input label="To" value={e.travel?.to ?? ''} placeholder="Optional" onSave={(to) => update((s) => setTravel(s, e.id, { to }))} />
           </View>
-          <Toggle label="Return journey" on={!!e.travel?.returnTrip} onChange={(v) => update((s) => setTravel(s, e.id, { returnTrip: v }))} />
+          {hasRoute ? <Toggle label="Return journey" on={!!e.travel?.returnTrip} onChange={(v) => update((s) => setTravel(s, e.id, { returnTrip: v }))} /> : null}
         </>
       ) : null}
 
-      {section === 'other' ? (
+      {kind === 'other' ? (
         <>
           <Pressable accessibilityRole="button" onPress={() => setTypes(!types)}>
-            <Text style={st.link}>Type: {typeLabel(expenseTypeOf(e))} {types ? '⌃' : '⌄'}</Text>
+            <Text style={st.link}>Type on the form: {typeLabel(expenseTypeOf(e))} {types ? '⌃' : '⌄'}</Text>
           </Pressable>
           {types ? (
             <View style={st.chips}>
-              {EXPENSE_TYPES.map((t) => <Chip key={t} on={expenseTypeOf(e) === t} label={typeLabel(t)} onPress={() => { update((s) => setExpenseType(s, e.id, t)); setTypes(false); }} />)}
+              {EXPENSE_TYPES.filter((t) => t !== 'HOTEL / SUBSISTENCE').map((t) => <Chip key={t} on={expenseTypeOf(e) === t} label={typeLabel(t)} onPress={() => { update((s) => setExpenseType(s, e.id, t)); setTypes(false); }} />)}
             </View>
           ) : null}
         </>
       ) : null}
 
-      {isWorkMeal(e) || section === 'entertainment' ? (
-        <>
-          <Toggle label="Was anyone else with you? (a guest, client or colleague)" on={guestsOpen || !!e.guests}
-            onChange={(v) => { setGuestsOpen(v); if (!v) update((s) => setGuests(s, e.id, null)); }} />
-          {guestsOpen || e.guests ? <Guests e={e} /> : null}
-        </>
-      ) : null}
+      {kind === 'guests' ? <Guests e={e} /> : null}
 
       {e.foreign ? (
         <Muted>Paid {foreignLabel(e.foreign)}, claimed as {format(money(e.amountPence))}. <Text style={st.link} onPress={() => setFx(true)}>Change</Text></Muted>
-      ) : !fx ? (
+      ) : more && !fx ? (
         <Pressable accessibilityRole="button" onPress={() => setFx(true)}><Text style={st.link}>Paid in another currency?</Text></Pressable>
+      ) : !fx ? (
+        <Pressable accessibilityRole="button" onPress={() => setMore(true)}><Text style={st.more}>More ›</Text></Pressable>
       ) : null}
-      {fx ? <Foreign e={e} onDone={() => setFx(false)} /> : null}
+      {fx ? <Foreign e={e} onDone={() => { setFx(false); setMore(false); }} /> : null}
     </Card>
   );
 }
@@ -160,6 +161,8 @@ const st = StyleSheet.create({
   body: { fontSize: 15, color: colours.text },
   small: { fontSize: 12, color: colours.muted, fontWeight: '600' },
   link: { fontSize: 15, color: WORK_BLUE, fontWeight: '600' },
+  more: { fontSize: 14, color: colours.muted, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colours.line, backgroundColor: 'white' },
   chipOn: { backgroundColor: WORK_BLUE, borderColor: WORK_BLUE },

@@ -2,7 +2,7 @@
 // and Hotels, meals and other. Everything is guessed, nothing is compulsory, and one tap changes it.
 import { merchantName } from './breakdown';
 import { dayKey } from './month';
-import { AppState, ClaimMeta, ClaimSection, Expense, newId, TravelMode } from './types';
+import { AppState, ClaimMeta, ClaimSection, Expense, newId, TravelMode, WorkKind } from './types';
 
 export const SECTIONS: { key: ClaimSection; label: string; icon: string }[] = [
   { key: 'travel', label: 'Travel', icon: '🚆' },
@@ -142,3 +142,48 @@ export function settle(totalPence: number, advancePence: number | undefined): { 
 
 /** Days for the travel and mileage lines: "08/12/26" (the E1 shows dates this way). */
 export const formDay = (iso: string) => { const d = dayKey(new Date(iso)); return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`; };
+
+/**
+ * "What was it?": one question instead of section + travel mode. Each answer says where it goes on the form.
+ * Hotel and Meal are both "Hotel / subsistence" on the E1; Something else lets you pick the form's type.
+ */
+export const WORK_KINDS: { key: WorkKind; label: string; section: ClaimSection; mode?: TravelMode; journey?: boolean }[] = [
+  { key: 'taxi', label: '🚕 Taxi or Uber', section: 'travel', mode: 'TAXI', journey: true },
+  { key: 'train', label: '🚆 Train', section: 'travel', mode: 'RAIL', journey: true },
+  { key: 'flight', label: '✈️ Flight', section: 'travel', mode: 'AIR TRAVEL', journey: true },
+  { key: 'bus', label: '🚌 Bus or Tube', section: 'travel', mode: 'OTHER', journey: true },
+  { key: 'parking', label: '🅿️ Parking', section: 'travel', mode: 'CAR PARKING' },
+  { key: 'hire', label: '🚗 Car hire', section: 'travel', mode: 'CAR HIRE', journey: true },
+  { key: 'hotel', label: '🏨 Hotel', section: 'other' },
+  { key: 'meal', label: '🍽️ Meal', section: 'other' },
+  { key: 'guests', label: '🥂 Meal with guests', section: 'entertainment' },
+  { key: 'other', label: '📦 Something else', section: 'other' },
+];
+export const workKind = (k: WorkKind) => WORK_KINDS.find((x) => x.key === k)!;
+
+const MODE_KIND: Record<TravelMode, WorkKind> = { TAXI: 'taxi', RAIL: 'train', 'AIR TRAVEL': 'flight', OTHER: 'bus', 'CAR PARKING': 'parking', 'CAR HIRE': 'hire' };
+
+/** What it was: your pick, else worked out from where it sits on the form and what the shop is. */
+export function kindOf(e: Expense): WorkKind {
+  if (e.workKind) return e.workKind;
+  const section = sectionOf(e);
+  if (section === 'entertainment') return 'guests';
+  if (section === 'travel') return MODE_KIND[e.travel?.mode ?? guessMode(e)] ?? 'bus';
+  if (HOTEL.test(shop(e))) return 'hotel';
+  if (FOOD.has(e.category ?? '')) return 'meal';
+  return 'other';
+}
+
+/** Picking "What was it?" sets the form section, the travel mode and the expense type to match. */
+export function setKind(state: AppState, id: string, kind: WorkKind): AppState {
+  const k = workKind(kind);
+  return edit(state, id, (e) => {
+    const { guests: _g, expenseType: _t, ...rest } = e;
+    const next: Expense = { ...rest, workKind: kind, claimSection: k.section };
+    if (k.mode) next.travel = { ...e.travel, mode: k.mode };
+    if (kind === 'hotel' || kind === 'meal') next.expenseType = 'HOTEL / SUBSISTENCE';
+    if (kind === 'other' && e.expenseType && e.expenseType !== 'HOTEL / SUBSISTENCE') next.expenseType = e.expenseType;
+    if (kind === 'guests' && e.guests) next.guests = e.guests;
+    return next;
+  });
+}

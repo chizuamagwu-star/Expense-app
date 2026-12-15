@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { merchantName } from '@/domain/breakdown';
 import { format, money } from '@/domain/money';
+import { dayTitle } from '@/domain/month';
 import { Expense } from '@/domain/types';
 import { allLinesWork, openClaims, personalPence, setLineWork, setPurchaseWork, workPence } from '@/domain/work';
 import { Button, Card, Muted, Title } from '@/components/ui';
@@ -23,38 +25,54 @@ export function PurchaseWork({ e, sorting, onAttachPhoto }: { e: Expense; sortin
   const [sortNow, setSortNow] = useState(sorting);
   const toWork = (on: boolean) => { setSortNow(on); set((x) => (on ? { ...setPurchaseWork(x, true), tripId: x.tripId ?? open[0]?.id ?? null } : { ...setPurchaseWork(x, false), tripId: null })); };
 
+  const [choosing, setChoosing] = useState(false);
+  const claimName = e.tripId ? state.trips.find((t) => t.id === e.tripId)?.name ?? 'Work claim' : 'Other work spending';
+  const goTo = (id: string | null | 'personal') => {
+    setChoosing(false);
+    if (id === 'personal') { if (e.isWork) toWork(false); return; }
+    if (!e.isWork) { setSortNow(true); set((x) => ({ ...setPurchaseWork(x, true), tripId: id })); } else set((x) => ({ ...x, tripId: id }));
+  };
+  const mine = e.isWork ? personalPence(e) : 0;
+
   return (
     <Card style={e.isWork ? { gap: 8, borderColor: WORK_BLUE, backgroundColor: '#EAF2FB' } : { gap: 8 }}>
-      <View style={st.seg} accessibilityRole="tablist">
-        {([[false, '👤 Personal'], [true, '💼 Work']] as const).map(([w, label]) => {
-          const on = e.isWork === w;
-          return (
-            <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) toWork(w); }}
-              style={[st.segOpt, on && { backgroundColor: w ? WORK_BLUE : colours.accent }]}>
-              <Text style={[st.segText, on && { color: 'white' }]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={st.head}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.shop} numberOfLines={1}>{merchantName(e)}</Text>
+          <Muted>{dayTitle(new Date(e.occurredAt))}</Muted>
+        </View>
+        <Text style={st.amount}>{format(money(e.amountPence))}</Text>
       </View>
-      {e.isWork ? (
-        <>
-          <Muted>On which claim?</Muted>
-          <View style={st.chips}>
-            {[...choices.map((t) => [t.id, t.name] as const), [null, 'Other work spending'] as const].map(([id, name]) => {
-              const on = (e.tripId ?? null) === id;
-              return (
-                <Pressable key={id ?? 'other'} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => set((x) => ({ ...x, tripId: id }))} style={[st.chip, on && st.chipOn]}>
-                  <Text style={[st.chipText, on && { color: 'white' }]}>{name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={st.split}>Claim {format(money(workPence(e)))} · Yours {format(money(personalPence(e)))} · Receipt total {format(money(e.amountPence))}</Text>
-          {!(e.photoCount ?? 0) ? (
-            <Pressable accessibilityRole="button" onPress={onAttachPhoto}><Text style={st.link}>🧾 Add a receipt photo for the claim</Text></Pressable>
-          ) : <Muted>🧾 Receipt photo kept for the claim{(e.photoCount ?? 0) > 1 ? ` (${e.photoCount})` : ''}</Muted>}
-        </>
-      ) : <Muted>Counts in your own spending and limit.</Muted>}
+      {mine ? <Text style={st.split}>Claim {format(money(workPence(e)))} · Yours {format(money(mine))}</Text> : null}
+      {e.isWork ? (!(e.photoCount ?? 0) ? (
+        <Pressable accessibilityRole="button" onPress={onAttachPhoto}><Text style={st.link}>🧾 Add a receipt photo for the claim</Text></Pressable>
+      ) : <Muted>🧾 Receipt photo kept for the claim{(e.photoCount ?? 0) > 1 ? ` (${e.photoCount})` : ''}</Muted>) : null}
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Change where this goes" onPress={() => setChoosing(!choosing)} style={st.goes}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.small}>Goes to</Text>
+          <Text style={st.goesText} numberOfLines={1}>{e.isWork ? `💼 Work · ${claimName}` : '👤 Personal'}</Text>
+        </View>
+        <Text style={st.link}>{choosing ? 'Close' : 'Change ›'}</Text>
+      </Pressable>
+      {choosing ? (
+        <View style={st.list}>
+          {[['personal', '👤 Personal', 'Counts in your own spending and limit'] as const,
+            ...choices.map((t) => [t.id, `💼 ${t.name}`, 'Work claim'] as const),
+            [null, '💼 Other work spending', 'Work spending not on a named claim'] as const].map(([id, label, sub]) => {
+            const on = id === 'personal' ? !e.isWork : e.isWork && (e.tripId ?? null) === id;
+            return (
+              <Pressable key={id ?? 'other'} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => goTo(id)} style={st.opt}>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.goesText}>{label}</Text>
+                  <Muted>{sub}</Muted>
+                </View>
+                <Text style={[st.tick, !on && { opacity: 0 }]}>✓</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {e.isWork && !sortNow && e.items.length > 1 ? (
         <Pressable accessibilityRole="button" onPress={() => setSortNow(true)}>
           <Text style={st.link}>Work or Mine for each item ({e.items.filter((i) => i.isWork === false).length} yours) ›</Text>
@@ -96,13 +114,15 @@ export function PurchaseWork({ e, sorting, onAttachPhoto }: { e: Expense; sortin
 }
 
 const st = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: colours.line, borderRadius: 12, padding: 3, gap: 3 },
-  segOpt: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10 },
-  segText: { fontSize: 15, fontWeight: '700', color: colours.text },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: WORK_BLUE, backgroundColor: 'white' },
-  chipOn: { backgroundColor: WORK_BLUE },
-  chipText: { fontSize: 13, fontWeight: '600', color: WORK_BLUE },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  shop: { fontSize: 20, fontWeight: '700', color: colours.text },
+  amount: { fontSize: 22, fontWeight: '700', color: colours.text },
+  small: { fontSize: 12, color: colours.muted, fontWeight: '600' },
+  goes: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line, paddingTop: 8 },
+  goesText: { fontSize: 16, fontWeight: '600', color: colours.text },
+  list: { backgroundColor: 'white', borderRadius: 12, borderWidth: 1, borderColor: colours.line },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colours.line },
+  tick: { fontSize: 18, color: WORK_BLUE, fontWeight: '700' },
   split: { fontSize: 14, fontWeight: '600', color: colours.text },
   link: { fontSize: 15, fontWeight: '600', color: colours.accent },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },

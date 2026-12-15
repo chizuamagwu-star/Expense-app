@@ -91,3 +91,33 @@ test('more lines than the form has go onto a second form; employees skip the stu
   expect(pages[1].J13).toBe(10.06);
   expect(pages[0].M5).toBeUndefined();
 });
+
+describe('What was it?', () => {
+  const { kindOf, setKind, sectionOf, expenseTypeOf } = jest.requireActual('@/domain/claimSections');
+  const base = { id: 'k', amountPence: 2650, currency: 'GBP', occurredAt: '2026-12-08T10:00:00Z', merchantRaw: '', isWork: true, status: 'confirmed', confidence: 1, note: null, source: 'manual', items: [], createdAt: '2026-12-08T10:00:00Z' };
+  const mk = (merchant: string, category: string, extra = {}) => ({ ...base, merchant, merchantRaw: merchant, category, ...extra });
+  const st = (e: object) => ({ expenses: [e] }) as never;
+
+  test('guesses from the shop', () => {
+    expect(kindOf(mk('Uber', 'Transport'))).toBe('taxi');
+    expect(kindOf(mk('Avanti West Coast', 'Travel'))).toBe('train');
+    expect(kindOf(mk('TfL', 'Transport'))).toBe('bus');
+    expect(kindOf(mk('Premier Inn', 'Travel'))).toBe('hotel');
+    expect(kindOf(mk('Dishoom', 'Eating out'))).toBe('meal');
+    expect(kindOf(mk('Ryman', 'Shopping'))).toBe('other');
+    expect(kindOf(mk('Dishoom', 'Eating out', { guests: { name: 'A', organisation: 'B', count: 3, nonStaff: true } }))).toBe('guests');
+  });
+
+  test('picking one sets the form section, mode and type', () => {
+    const tfl = mk('TfL', 'Transport');
+    let s = setKind(st(tfl), 'k', 'taxi');
+    expect(s.expenses[0].travel.mode).toBe('TAXI');
+    expect(sectionOf(s.expenses[0])).toBe('travel');
+    s = setKind(s, 'k', 'hotel');
+    expect(sectionOf(s.expenses[0])).toBe('other');
+    expect(expenseTypeOf(s.expenses[0])).toBe('HOTEL / SUBSISTENCE');
+    s = setKind(s, 'k', 'guests');
+    expect(sectionOf(s.expenses[0])).toBe('entertainment');
+    expect(kindOf(s.expenses[0])).toBe('guests');
+  });
+});
