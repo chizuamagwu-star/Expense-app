@@ -21,13 +21,14 @@ const reply = (status: number, body: unknown) =>
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["readable", "merchant", "total_pence", "date", "items", "item_name", "vat_pence", "journey"],
+  required: ["readable", "merchant", "total_pence", "date", "items", "item_name", "vat_pence", "vat_number", "journey"],
   properties: {
     readable: { type: "boolean", description: "false if the photo is too blurry or is not what was asked for" },
     merchant: { type: ["string", "null"], description: "Shop name as printed, e.g. TESCO EXPRESS" },
     total_pence: { type: ["integer", "null"], description: "Amount paid in pence, e.g. 1392 for £13.92" },
     date: { type: ["string", "null"], description: "Purchase date as YYYY-MM-DD, if printed" },
     vat_pence: { type: ["integer", "null"], description: "Total VAT shown on the receipt in pence (already included in prices), or null if not shown" },
+    vat_number: { type: ["string", "null"], description: "The shop's VAT registration number as printed (often 'VAT No', 'VAT Reg' or 'VAT number', e.g. GB 123 4567 89), or null if not printed" },
     journey: {
       description: "Where a journey started and ended, if the receipt or ticket shows it (taxi, Uber, Bolt, train, coach, flight, ferry). null otherwise.",
       anyOf: [
@@ -68,13 +69,13 @@ const INSTRUCTIONS: Record<Kind, string> = {
     "This is a photo of a UK shop receipt. Read the shop name, the total paid, the date, and every product line with its price. " +
     "Label every line with its kind. Put discounts and savings directly after the item they apply to, as negative amounts. " +
     "Bill-wide discounts are negative; charges are positive. A weighed item (0.45 kg @ £2.00/kg) or a multiple (2 x £1.50) is one item line with its line total. " +
-    "Leave out subtotal, total, payment lines, change, 'you saved' summaries, points earned and VAT summary lines; put the VAT total in vat_pence. item_name is null. " +
+    "Leave out subtotal, total, payment lines, change, 'you saved' summaries, points earned and VAT summary lines; put the VAT total in vat_pence and the shop's VAT registration number, if printed, in vat_number. item_name is null. " +
     "If it is a taxi, ride, train, coach, flight or ferry receipt or ticket that shows where the journey started and ended, fill in journey; otherwise journey is null.",
   "till-screen":
-    "This is a photo of a till screen or card machine in the UK. Read only the amount to pay into total_pence, and the shop name if shown. items is empty, item_name is null and journey is null.",
+    "This is a photo of a till screen or card machine in the UK. Read only the amount to pay into total_pence, and the shop name if shown. items is empty, item_name, vat_number and journey are null.",
   "item-photo":
     "This is a photo of a single product someone bought in the UK. Put its brand, product and size into item_name. " +
-    "If a price label is clearly visible, put it in total_pence, otherwise null. items is empty and journey is null.",
+    "If a price label is clearly visible, put it in total_pence, otherwise null. items is empty; vat_number and journey are null.",
 };
 
 Deno.serve(async (req) => {

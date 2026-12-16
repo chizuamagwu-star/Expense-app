@@ -54,14 +54,17 @@ export type Expense = {
   adjustments?: { name: string; pence: number }[];
   /** VAT shown on the receipt, already included in the prices; companies can often reclaim it. */
   vatPence?: number;
+  /** The shop's VAT number from the receipt ("GB123456789"); null if the receipt was read and shows none. */
+  vatNumber?: string | null;
   /** Where it goes on a claim form, if you changed it (otherwise guessed, see domain/claimSections). */
   claimSection?: ClaimSection;
   /** "What was it?" on a work purchase, if you picked it (see domain/claimSections WORK_KINDS). */
   workKind?: WorkKind;
   /** Travel: how you went, and from where to where ("Heathrow" to "Hotel"). */
   travel?: { mode?: TravelMode; from?: string; to?: string; returnTrip?: boolean };
-  /** Mileage (source 'mileage'): miles driven in your own car, paid at ratePence a mile. */
-  mileage?: { miles: number; ratePence: number };
+  /** Mileage (source 'mileage'): miles driven in your own car, paid at ratePence a mile; laterMiles (past 10,000
+   *  in the tax year) at laterRatePence. */
+  mileage?: { miles: number; ratePence: number; laterMiles?: number; laterRatePence?: number };
   /** A work meal with others: who it was with. Makes it Entertainment on the claim. */
   guests?: { name: string; organisation: string; count: number; nonStaff: boolean };
   /** Paid in another currency: what the receipt said. amountPence is the pounds it came to. */
@@ -202,6 +205,8 @@ export type AppState = {
   trips: Trip[];
   /** When each claim was sent and paid back, by claim key ("trip:<id>" or "month:2026-12"). */
   claims: Record<string, ClaimMeta>;
+  /** Pence a mile each payer pays for driving, if less than HMRC's rate (key: payer name, lower case). */
+  mileageRates?: Record<string, number>;
   /** Budget codes used last time, offered on the next claim. */
   lastCodes?: { costCentre?: string; project?: string };
   /** One-off data updates already applied to this person's saved data, so each runs once. */

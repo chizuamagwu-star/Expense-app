@@ -18,6 +18,8 @@ export type ParsedReceipt = {
   adjustments?: Adjustment[];
   /** VAT shown on the receipt; already included in the prices. */
   vatPence?: number | null;
+  /** The shop's VAT registration number; null if the reader looked and none was printed. */
+  vatNumber?: string | null;
   /** Where a taxi, train or flight went, if the receipt or ticket shows it. */
   journey?: Journey;
 };

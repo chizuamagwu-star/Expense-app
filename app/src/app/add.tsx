@@ -22,6 +22,7 @@ import { getState, update } from '@/state/store';
 import { DayPicker } from '@/components/RangePicker';
 import { savePhotos } from '@/services/photos';
 import { SideNote } from '@/components/SideNote';
+import { showVatNumber } from '@/domain/vat';
 
 type Mode = 'choose' | PhotoKind | 'typed';
 
@@ -266,6 +267,8 @@ export default function AddScreen() {
             <Muted>Shared across the items: {parsed.adjustments.map((a) => `${a.name} ${a.pence < 0 ? '−' : '+'}${format(money(Math.abs(a.pence)))}`).join(', ')}</Muted>
           ) : null}
           {parsed?.vatPence ? <Muted>VAT included: {format(money(parsed.vatPence))}</Muted> : null}
+          {parsed?.vatNumber ? <Muted>VAT number: {showVatNumber(parsed.vatNumber)}</Muted>
+            : parsed?.vatNumber === null && claimId ? <Text style={{ fontSize: 13, color: colours.warn }}>No VAT number on this receipt, so the VAT can’t be reclaimed. Ask the shop for a VAT receipt if you can.</Text> : null}
           {journey ? (
             <View style={{ gap: 6, marginTop: 6 }}>
               <Muted>Journey, from your receipt. Fix it if it’s wrong.</Muted>

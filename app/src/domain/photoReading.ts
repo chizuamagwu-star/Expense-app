@@ -1,6 +1,7 @@
 import { MerchantDictionary, ukMerchants } from './merchants';
 import { ParsedReceipt } from './receipt';
 import { foldLines, lineKindOf } from './receiptLines';
+import { cleanVatNumber } from './vat';
 
 export type PhotoKind = 'receipt' | 'till-screen' | 'item-photo';
 
@@ -57,6 +58,8 @@ export function readingFromServer(json: unknown, dictionary: MerchantDictionary 
       items,
       ...(folded.adjustments.length ? { adjustments: folded.adjustments } : {}),
       ...(vat ? { vatPence: vat } : {}),
+      // Older servers don't send vat_number at all: then it stays unknown rather than "none printed".
+      ...('vat_number' in reading ? { vatNumber: cleanVatNumber(reading.vat_number) } : {}),
       ...(journey ? { journey } : {}),
     };
     return { kind, readable: true, receipt, amountPence: receipt.totalPence, itemName: null };

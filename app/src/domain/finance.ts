@@ -1,6 +1,7 @@
 // The finance view: every claim a finance team's staff sent for approval, with the approval record, warnings
 // and whether it's been paid. Pure: the screens and the Excel download use these.
 import { ApprovalClaim } from './approval';
+import { showVatNumber } from './vat';
 import { format, money } from './money';
 
 export type FinanceStatus = 'waiting' | 'approved' | 'sentBack' | 'withdrawn';
@@ -38,6 +39,8 @@ export function flagsOf(f: FinanceClaim): Flag[] {
   if (c.previous) out.push({ tone: 'warn', title: 'Changed after approval', text: `${c.previous.approvedBy} approved ${gbp(c.previous.totalPence)} on ${day(c.previous.approvedAt)}. This version is ${gbp(c.totalPence)} and needs approving again.` });
   if (f.status === 'approved' && !f.approverName) out.push({ tone: 'warn', title: 'Approver didn’t give a name', text: `Check who approved it${c.approverEmail ? ` (the link was for ${c.approverEmail})` : ''}.` });
   const noPhoto = c.lines.filter((l) => !l.hasPhoto && l.section !== 'mileage').length;
+  const noVat = c.lines.filter((l) => l.vatNumber === null).length;
+  if (noVat) out.push({ tone: 'info', title: 'No VAT number', text: `${noVat} ${noVat === 1 ? 'receipt shows' : 'receipts show'} no supplier VAT number, so the VAT can’t be reclaimed.` });
   if (noPhoto) out.push({ tone: 'info', title: 'No receipt photo', text: `${noPhoto} ${noPhoto === 1 ? 'purchase has' : 'purchases have'} no receipt photo.` });
   return out;
 }
@@ -84,6 +87,7 @@ export function monthRows(list: FinanceClaim[]) {
   return list.filter((f) => stageOf(f) === 'toPay' || stageOf(f) === 'paid').flatMap((f) => f.claim.lines.map((l) => ({
     claimant: f.claim.claimant, staffId: f.claim.staffId ?? '', claim: f.claim.purpose, costCentre: f.claim.costCentre ?? '', project: f.claim.project ?? '',
     date: l.day, shop: l.shop, section: l.section, claimedPence: l.claimedPence, vatPence: l.vatPence,
+    vatNumber: l.vatNumber ? showVatNumber(l.vatNumber) : l.vatNumber === null ? 'None on receipt' : '',
     approvedBy: f.approverName ?? '', approvedOn: f.decidedAt ? f.decidedAt.slice(0, 10) : '', financeOn: f.financeApprovedAt ? f.financeApprovedAt.slice(0, 10) : '', paidOn: f.paidAt ? f.paidAt.slice(0, 10) : '',
   })));
 }

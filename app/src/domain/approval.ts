@@ -3,6 +3,7 @@
 import { merchantName } from './breakdown';
 import { foreignLabel, guessMode, SECTIONS, TRAVEL_MODES } from './claimSections';
 import { dayKey } from './month';
+import { mileageRateText } from './mileage';
 import { ClaimSection, Profile } from './types';
 import { Claim, claimVat, claimVatTotal } from './work';
 
@@ -11,6 +12,8 @@ export type ApprovalLine = {
   claimedPence: number; vatPence: number; foreign: string | null; personalNote: string | null; hasPhoto: boolean;
   /** e.g. a possible duplicate. Not in links made before it existed. */
   warning?: string | null;
+  /** The shop's VAT number from the receipt; null = the receipt shows none; missing = not known. */
+  vatNumber?: string | null;
 };
 export type ApprovalClaim = {
   version: 1; name: string; purpose: string; payer: string | null; claimant: string; staffId: string | null;
@@ -26,7 +29,7 @@ export type ApprovalClaim = {
 
 function detail(c: Claim['lines'][number]): string | null {
   const e = c.expense;
-  if (c.section === 'mileage') return `${e.mileage?.miles ?? '?'} miles at ${e.mileage?.ratePence ?? 45}p${e.travel?.from ? `, ${e.travel.from} to ${e.travel?.to ?? '?'}` : ''}${e.travel?.returnTrip ? ' and back' : ''}`;
+  if (c.section === 'mileage') return `${e.mileage ? mileageRateText(e.mileage) : '? miles'}${e.travel?.from ? `, ${e.travel.from} to ${e.travel?.to ?? '?'}` : ''}${e.travel?.returnTrip ? ' and back' : ''}`;
   if (c.section === 'travel') {
     const mode = TRAVEL_MODES.find((m) => m.key === (e.travel?.mode ?? guessMode(e)))?.label ?? null;
     return [mode, e.travel?.from || e.travel?.to ? `${e.travel?.from ?? '?'} to ${e.travel?.to ?? '?'}` : null, e.travel?.returnTrip ? 'return' : null].filter(Boolean).join(', ') || null;
@@ -46,6 +49,7 @@ export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>,
       claimedPence: l.workPence, vatPence: claimVat(l), foreign: l.expense.foreign ? foreignLabel(l.expense.foreign) : null,
       personalNote: l.personalCount ? `${l.personalCount} personal ${l.personalCount === 1 ? 'item' : 'items'} on this receipt, paid by the claimant and not claimed` : null,
       hasPhoto: photoIds.has(l.expense.id), warning: warnings[l.expense.id] ?? null,
+      ...(l.expense.source === 'receipt' && l.expense.vatNumber !== undefined ? { vatNumber: l.expense.vatNumber } : {}),
     })),
     totalPence: c.totalPence, vatPence: claimVatTotal(c), advancePence: c.meta.advancePence ?? 0, owedPence: c.owedPence, handBackPence: c.handBackPence,
     costCentre: c.meta.costCentre || null, project: c.meta.project || null, abroad: !!c.meta.abroad, sentAt: now.toISOString(),

@@ -27,11 +27,11 @@ test('guests make a work meal Entertainment, and removing them puts it back', ()
   expect(sectionOf(setGuests(s1, 'd', null).expenses[0])).toBe('other');
 });
 
-test('mileage at 45p a mile, return trips count both ways', () => {
+test('mileage at HMRC’s 55p a mile, return trips count both ways', () => {
   const s = addMileage(emptyState(), { tripId: null }, '2026-12-08', 'South Kensington', 'Silwood Park', 25, true, now);
   const e = s.expenses[0];
-  expect(e.amountPence).toBe(2250);
-  expect(e.mileage).toEqual({ miles: 50, ratePence: 45 });
+  expect(e.amountPence).toBe(2750);
+  expect(e.mileage).toEqual({ miles: 50, ratePence: 55 });
   expect(sectionOf(e)).toBe('mileage');
 });
 

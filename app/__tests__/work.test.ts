@@ -125,9 +125,9 @@ test('the claim document lists only claimed items and never names personal ones'
   expect(html).toContain('data:image/jpeg;base64,AAAA');
   expect(html).toContain('1 purchase has no receipt photo');
   const csv = claimCsv(c).split('\n');
-  expect(csv[0]).toBe('Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Receipt total (£),Paid personally (£)');
-  expect(csv[2]).toBe('2026-12-08,Tesco,Groceries,Sandwich; Water 1.5L; Notebook,18.40,,30.90,12.50');
-  expect(csv[3]).toBe(',,,Total,63.40,,,');
+  expect(csv[0]).toBe('Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Supplier VAT no.,Receipt total (£),Paid personally (£)');
+  expect(csv[2]).toBe('2026-12-08,Tesco,Groceries,Sandwich; Water 1.5L; Notebook,18.40,,,30.90,12.50');
+  expect(csv[3]).toBe(',,,Total,63.40,,,,');
   expect(claimCsv(c)).not.toMatch(/Marlboro/);
 });
 

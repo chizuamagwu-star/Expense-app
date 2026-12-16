@@ -57,5 +57,6 @@ export function receiptExpense(receipt: ParsedReceipt, occurredAt: Date, rules: 
     note: null, source: 'receipt', items, createdAt: new Date().toISOString(),
     ...(receipt.adjustments?.length ? { adjustments: receipt.adjustments } : {}),
     ...(receipt.vatPence ? { vatPence: receipt.vatPence } : {}),
+    ...(receipt.vatNumber !== undefined ? { vatNumber: receipt.vatNumber } : {}),
   };
 }

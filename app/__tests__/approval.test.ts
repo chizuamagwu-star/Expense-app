@@ -19,8 +19,8 @@ test('the approver sees work items only, never personal items, bank details or a
   expect(a.claimant).toBe('Ms Chizu Amagwu');
   expect(a.lines[0]).toMatchObject({ shop: 'Tesco', items: ['Sandwich', 'Notebook'], claimedPence: 1840, hasPhoto: true });
   expect(a.lines[0].personalNote).toMatch(/1 personal item/);
-  expect(a.lines[1]).toMatchObject({ section: 'mileage', claimedPence: 2250, detail: '50 miles at 45p, Leeds to York and back' });
-  expect([a.totalPence, a.advancePence, a.owedPence, a.handBackPence]).toEqual([4090, 10000, 0, 5910]);
+  expect(a.lines[1]).toMatchObject({ section: 'mileage', claimedPence: 2750, detail: '50 miles at 55p, Leeds to York and back' });
+  expect([a.totalPence, a.advancePence, a.owedPence, a.handBackPence]).toEqual([4590, 10000, 0, 5410]);
 });
 
 test('status line', () => {

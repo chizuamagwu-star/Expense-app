@@ -169,7 +169,7 @@ function stampRows(c: Claim): Row[] {
 
 function excelRows(c: Claim, rows: ClaimRow[]): Row[] {
   const pounds = (p: number) => ({ value: p / 100, type: Number, format: '£#,##0.00' });
-  const head = ['Date', 'Shop', 'Category', 'What', 'Claimed', 'VAT in claimed', 'Receipt total', 'Paid personally', 'Receipt photo'];
+  const head = ['Date', 'Shop', 'Category', 'What', 'Claimed', 'VAT in claimed', 'Supplier VAT no.', 'Receipt total', 'Paid personally', 'Receipt photo'];
   return [
     [{ value: `Expense claim: ${c.name}`, fontWeight: 'bold' }],
     [c.payer ? `Claim to: ${c.payer}` : ''],
@@ -177,17 +177,17 @@ function excelRows(c: Claim, rows: ClaimRow[]): Row[] {
     head.map((h) => ({ value: h, fontWeight: 'bold' as const })),
     ...rows.map((r) => [
       { value: new Date(`${r.date}T00:00:00Z`), type: Date, format: 'dd/mm/yyyy' },
-      r.shop, r.category, { value: r.what, wrap: true }, pounds(r.claimedPence), r.vatPence ? pounds(r.vatPence) : null,
+      r.shop, r.category, { value: r.what, wrap: true }, pounds(r.claimedPence), r.vatPence ? pounds(r.vatPence) : null, r.vatNumber,
       pounds(r.receiptPence), r.personalPence ? pounds(r.personalPence) : null,
       r.photos.length ? r.photos.map((p) => `${p}.jpg`).join('; ') : 'No photo',
     ]),
-    [null, null, null, { value: 'Total to pay back', fontWeight: 'bold' }, { ...pounds(c.totalPence), fontWeight: 'bold' }, claimVatTotal(c) ? pounds(claimVatTotal(c)) : null],
+    [null, null, null, { value: 'Total to pay back', fontWeight: 'bold' }, { ...pounds(c.totalPence), fontWeight: 'bold' }, claimVatTotal(c) ? pounds(claimVatTotal(c)) : null, null],
     ...stampRows(c),
   ] as Row[];
 }
 
 async function excelBlob(c: Claim, rows: ClaimRow[]): Promise<Blob> {
-  return writeXlsxFile(excelRows(c, rows), { sheet: 'Claim', columns: [{ width: 12 }, { width: 22 }, { width: 14 }, { width: 44 }, { width: 11 }, { width: 14 }, { width: 13 }, { width: 15 }, { width: 46 }] }).toBlob();
+  return writeXlsxFile(excelRows(c, rows), { sheet: 'Claim', columns: [{ width: 12 }, { width: 22 }, { width: 14 }, { width: 44 }, { width: 11 }, { width: 14 }, { width: 16 }, { width: 13 }, { width: 15 }, { width: 46 }] }).toBlob();
 }
 
 const photoCounts = (photos: Record<string, string[]>) => Object.fromEntries(Object.entries(photos).map(([k, v]) => [k, v.length]));

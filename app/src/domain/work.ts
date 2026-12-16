@@ -3,6 +3,7 @@
 // spending, limit and Insights. The purchase total never changes and nothing is counted twice.
 import { merchantName } from './breakdown';
 import { sectionOf, settle } from './claimSections';
+import { vatNumberCell } from './vat';
 import { format, money } from './money';
 import { dayKey, MONTH_NAMES } from './month';
 import { AppState, ClaimMeta, ClaimSection, Expense, LineItem, newId, Trip } from './types';
@@ -375,11 +376,11 @@ ${evidence ? `<h2>Receipts</h2>${evidence}` : ''}${missing ? `<p class="note">${
 /** The same claim as a spreadsheet (CSV) for finance. */
 export function claimCsv(c: Claim): string {
   const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const head = 'Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Receipt total (£),Paid personally (£)';
+  const head = 'Date,Shop,Category,What,Claimed (£),VAT in claimed (£),Supplier VAT no.,Receipt total (£),Paid personally (£)';
   const rows = c.lines.map((l) => [dayKey(new Date(l.expense.occurredAt)), merchantName(l.expense), l.expense.category ?? '',
-    l.workItems.map((i) => i.product ?? i.name).join('; '), (l.workPence / 100).toFixed(2), l.expense.vatPence ? (claimVat(l) / 100).toFixed(2) : '',
+    l.workItems.map((i) => i.product ?? i.name).join('; '), (l.workPence / 100).toFixed(2), l.expense.vatPence ? (claimVat(l) / 100).toFixed(2) : '', vatNumberCell(l.expense),
     (l.expense.amountPence / 100).toFixed(2), (l.personalPence / 100).toFixed(2)].map(cell).join(','));
-  return [head, ...rows, ['', '', '', 'Total', (c.totalPence / 100).toFixed(2), claimVatTotal(c) ? (claimVatTotal(c) / 100).toFixed(2) : '', '', ''].join(',')].join('\n');
+  return [head, ...rows, ['', '', '', 'Total', (c.totalPence / 100).toFixed(2), claimVatTotal(c) ? (claimVatTotal(c) / 100).toFixed(2) : '', '', '', ''].join(',')].join('\n');
 }
 
 /** The 10pm phone reminder: on a work trip day it asks about the trip and opens the Work side. */

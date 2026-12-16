@@ -5,12 +5,13 @@ import { format, money } from './money';
 import { dayKey } from './month';
 import { FormSource } from './types';
 import { Claim, claimVat, claimVatTotal } from './work';
+import { vatNumberCell } from './vat';
 
 const gbp = (p: number) => format(money(p));
 const day = (iso: string) => dayKey(new Date(iso));
 const ukDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
-export type ClaimRow = { date: string; shop: string; category: string; what: string; claimedPence: number; vatPence: number; receiptPence: number; personalPence: number; photos: string[] };
+export type ClaimRow = { date: string; shop: string; category: string; what: string; claimedPence: number; vatPence: number; vatNumber: string; receiptPence: number; personalPence: number; photos: string[] };
 
 /** File-safe text: no slashes or odd characters, so every system accepts the name. */
 const safe = (s: string) => s.replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -24,7 +25,7 @@ export function claimRows(c: Claim, photoCounts: Record<string, number>): ClaimR
     return {
       date: day(e.occurredAt), shop: merchantName(e), category: e.category ?? 'Other',
       what: l.workItems.length ? l.workItems.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ''}${i.product ?? i.name}`).join(', ') : e.category ?? 'Purchase',
-      claimedPence: l.workPence, vatPence: claimVat(l), receiptPence: e.amountPence, personalPence: l.personalPence,
+      claimedPence: l.workPence, vatPence: claimVat(l), vatNumber: vatNumberCell(e), receiptPence: e.amountPence, personalPence: l.personalPence,
       photos: Array.from({ length: n }, (_, k) => `${base}${n > 1 ? ` (${k + 1} of ${n})` : ''}`),
     };
   });

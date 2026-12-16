@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { merchantName } from '@/domain/breakdown';
 
 import { duplicatesIn, duplicateText } from '@/domain/duplicates';
+import { noVatNumber } from '@/domain/vat';
 import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent, missingPhotos } from '@/domain/work';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { ApprovalCard, ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
@@ -51,6 +52,7 @@ export default function ClaimScreen() {
   const noPhoto = missingPhotos(c);
   const dups = c.paidAt ? [] : duplicatesIn(c, claimsList(state, new Date()));
   const tripId = c.key.startsWith('trip:') ? c.key.slice(5) : null;
+  const noVat = c.lines.filter((l) => noVatNumber(l.expense)).length;
 
   async function send(way: Way) {
     if (!c) return;
@@ -93,6 +95,7 @@ export default function ClaimScreen() {
         {dups.map((d) => (
           <Text key={d.line.expense.id} style={st.dup}>⚠️ Possible duplicate: {duplicateText(d)}. Remove one if it was added twice.</Text>
         ))}
+        {noVat ? <Text style={st.noVat}>{noVat === 1 ? '1 receipt shows' : `${noVat} receipts show`} no VAT number, so finance can’t reclaim the VAT on {noVat === 1 ? 'it' : 'them'}. It can still be paid back.</Text> : null}
       </Card>
 
       {c.ongoing && tripId ? (
@@ -177,6 +180,7 @@ const st = StyleSheet.create({
   footRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   go: { fontSize: 15, fontWeight: '700', color: colours.accent },
   dup: { fontSize: 13, color: colours.danger, backgroundColor: colours.dangerSoft, borderRadius: 10, padding: 10, overflow: 'hidden' },
+  noVat: { fontSize: 13, color: colours.muted, marginTop: 4 },
   warn: { fontSize: 13, color: colours.warn, backgroundColor: colours.warnSoft, borderRadius: 10, padding: 10, overflow: 'hidden' },
   foot: { fontSize: 14, color: colours.muted },
   status: { fontSize: 14, color: colours.muted, fontWeight: '600', paddingTop: 4 },

@@ -1,5 +1,6 @@
 // Imperial College's E1 expense claim form, filled in from a claim. Pure: gives the value for each cell; the
 // website writes them into Imperial's own Excel file (services/e1File). Long claims go over several forms.
+import { poundsPerMile } from './mileage';
 import { merchantName } from './breakdown';
 import { expenseTypeOf, foreignLabel, formDay, guessMode } from './claimSections';
 import { approvalStamp } from './approvalRecord';
@@ -60,6 +61,7 @@ export function e1Pages(c: Claim, profile: Profile): E1Page[] {
       const r = E1_ROWS.mileage[0] + i, e = l.expense;
       cells[`C${r}`] = formDay(e.occurredAt);
       cells[`D${r}`] = e.mileage?.miles ?? Math.round(l.workPence / 45);
+      if (e.mileage) cells[`I${r}`] = poundsPerMile(e.mileage, l.workPence);
       if (e.travel?.returnTrip) cells[`E${r}`] = 'Yes';
       if (e.travel?.from) cells[`F${r}`] = e.travel.from;
       if (e.travel?.to) cells[`G${r}`] = e.travel.to;

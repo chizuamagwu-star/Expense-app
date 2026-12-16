@@ -2,6 +2,7 @@
 // and Hotels, meals and other. Everything is guessed, nothing is compulsory, and one tap changes it.
 import { merchantName } from './breakdown';
 import { dayKey } from './month';
+import { HMRC_RATE_PENCE, LATER_RATE_PENCE, mileagePay, milesBefore } from './mileage';
 import { AppState, ClaimMeta, ClaimSection, Expense, newId, TravelMode, WorkKind } from './types';
 
 export const SECTIONS: { key: ClaimSection; label: string; icon: string }[] = [
@@ -33,8 +34,9 @@ export const EXPENSE_TYPES = [
 /** "HOTEL / SUBSISTENCE" → "Hotel / subsistence" for showing. */
 export const typeLabel = (t: string) => { const s = t.trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
-/** HMRC's approved rate for the first 10,000 business miles a year in your own car. */
-export const MILEAGE_RATE_PENCE = 45;
+/** HMRC's approved rate for the first 10,000 business miles a tax year in your own car (55p from 6 April 2026;
+ *  it was 45p before). A payer can pay less: see domain/mileage rateFor. */
+export const MILEAGE_RATE_PENCE = HMRC_RATE_PENCE;
 
 const shop = (e: Expense) => `${merchantName(e)} ${e.merchantRaw}`.toLowerCase();
 const TAXI = /\b(uber|bolt|taxi|cab|cabs|addison lee|free ?now|gett|ola|lyft|minicab|kabbee)\b/;
@@ -94,14 +96,16 @@ export const setGuests = (s: AppState, id: string, guests: Expense['guests'] | n
     return { ...rest, guests, claimSection: 'entertainment' };
   });
 
-/** "I drove": a mileage line on a claim. No receipt; paid at 45p a mile (both ways if it was a return trip). */
-export function addMileage(state: AppState, claim: { tripId: string | null }, day: string, from: string, to: string, miles: number, returnTrip: boolean, now: Date): AppState {
+/** "I drove": a mileage line on a claim. No receipt; paid by the mile (both ways if it was a return trip), at 25p
+ *  for any miles past 10,000 in the tax year. */
+export function addMileage(state: AppState, claim: { tripId: string | null }, day: string, from: string, to: string, miles: number, returnTrip: boolean, now: Date, ratePence = MILEAGE_RATE_PENCE): AppState {
   const total = Math.round(miles * (returnTrip ? 2 : 1) * 10) / 10;
+  const pay = mileagePay(milesBefore(state.expenses, day), total, ratePence);
   const e: Expense = {
-    id: newId(), amountPence: Math.round(total * MILEAGE_RATE_PENCE), currency: 'GBP', occurredAt: `${day}T12:00:00.000Z`,
+    id: newId(), amountPence: pay.pence, currency: 'GBP', occurredAt: `${day}T12:00:00.000Z`,
     merchant: `Mileage: ${from} to ${to}`, merchantRaw: 'Mileage', category: 'Travel', isWork: true, status: 'confirmed', confidence: 1,
     note: null, source: 'mileage', items: [], createdAt: now.toISOString(), tripId: claim.tripId,
-    travel: { from, to, returnTrip }, mileage: { miles: total, ratePence: MILEAGE_RATE_PENCE }, claimSection: 'mileage',
+    travel: { from, to, returnTrip }, mileage: { miles: total, ratePence, ...(pay.laterMiles ? { laterMiles: pay.laterMiles, laterRatePence: Math.min(ratePence, LATER_RATE_PENCE) } : {}) }, claimSection: 'mileage',
   };
   return { ...state, expenses: [...state.expenses, e] };
 }
