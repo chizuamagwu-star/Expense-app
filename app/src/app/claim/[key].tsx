@@ -3,6 +3,7 @@ import { ComponentRef, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { merchantName } from '@/domain/breakdown';
 
+import { duplicatesIn, duplicateText } from '@/domain/duplicates';
 import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent, missingPhotos } from '@/domain/work';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { ApprovalCard, ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
@@ -48,6 +49,7 @@ export default function ClaimScreen() {
   }
   if (!c) return <Screen scrollRef={scroll}><Muted>This claim has nothing on it any more.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
   const noPhoto = missingPhotos(c);
+  const dups = c.paidAt ? [] : duplicatesIn(c, claimsList(state, new Date()));
   const tripId = c.key.startsWith('trip:') ? c.key.slice(5) : null;
 
   async function send(way: Way) {
@@ -88,6 +90,9 @@ export default function ClaimScreen() {
         {!c.sentAt && noPhoto.length ? (
           <Text style={st.warn}>⚠️ {noPhoto.length === 1 ? `1 purchase has no receipt photo (${merchantName(noPhoto[0].expense)})` : `${noPhoto.length} purchases have no receipt photo`}. Finance teams often send claims back for this.</Text>
         ) : null}
+        {dups.map((d) => (
+          <Text key={d.line.expense.id} style={st.dup}>⚠️ Possible duplicate: {duplicateText(d)}. Remove one if it was added twice.</Text>
+        ))}
       </Card>
 
       {c.ongoing && tripId ? (
@@ -171,6 +176,7 @@ export default function ClaimScreen() {
 const st = StyleSheet.create({
   footRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   go: { fontSize: 15, fontWeight: '700', color: colours.accent },
+  dup: { fontSize: 13, color: colours.danger, backgroundColor: colours.dangerSoft, borderRadius: 10, padding: 10, overflow: 'hidden' },
   warn: { fontSize: 13, color: colours.warn, backgroundColor: colours.warnSoft, borderRadius: 10, padding: 10, overflow: 'hidden' },
   foot: { fontSize: 14, color: colours.muted },
   status: { fontSize: 14, color: colours.muted, fontWeight: '600', paddingTop: 4 },

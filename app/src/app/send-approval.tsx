@@ -6,6 +6,7 @@ import { format, money } from '@/domain/money';
 import { setClaimMeta } from '@/domain/claimSections';
 import { claimsList, markSent } from '@/domain/work';
 import { claimFingerprint } from '@/domain/approvalRecord';
+import { duplicateWarnings } from '@/domain/duplicates';
 import { Button, Card, Field, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { sendForApproval, withdrawApproval } from '@/services/approvals';
@@ -39,7 +40,7 @@ export default function SendApprovalScreen() {
       if (old) void withdrawApproval(old.id, old.ownerToken).catch(() => undefined);
       const site = Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : NEW_HOME;
       const push = await address;
-      const r = await sendForApproval(c, state.profile, site, push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null);
+      const r = await sendForApproval(c, state.profile, site, push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null, duplicateWarnings(c, claimsList(state, new Date())));
       update((s) => markSent(setClaimMeta(s, c.key, { approval: { id: r.id, ownerToken: r.ownerToken, approverEmail: email.trim() || undefined, sentAt: new Date().toISOString(), status: 'waiting', fingerprint: claimFingerprint(c), sentTotalPence: c.totalPence } }), c.key, new Date()));
       setLink(r.link);
     } catch {

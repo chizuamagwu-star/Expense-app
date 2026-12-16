@@ -9,6 +9,8 @@ import { Claim, claimVat, claimVatTotal } from './work';
 export type ApprovalLine = {
   day: string; shop: string; section: ClaimSection; detail: string | null; items: string[];
   claimedPence: number; vatPence: number; foreign: string | null; personalNote: string | null; hasPhoto: boolean;
+  /** e.g. a possible duplicate. Not in links made before it existed. */
+  warning?: string | null;
 };
 export type ApprovalClaim = {
   version: 1; name: string; purpose: string; payer: string | null; claimant: string; staffId: string | null;
@@ -29,7 +31,7 @@ function detail(c: Claim['lines'][number]): string | null {
   return null;
 }
 
-export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>, now: Date): ApprovalClaim {
+export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>, now: Date, warnings: Record<string, string> = {}): ApprovalClaim {
   return {
     version: 1, name: c.name, purpose: c.meta.purpose || c.name, payer: c.payer,
     claimant: profile.claimant?.fullName || profile.name || '', staffId: profile.claimant?.staffId || null,
@@ -39,7 +41,7 @@ export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>,
       items: l.workItems.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ''}${i.product ?? i.name}`),
       claimedPence: l.workPence, vatPence: claimVat(l), foreign: l.expense.foreign ? foreignLabel(l.expense.foreign) : null,
       personalNote: l.personalCount ? `${l.personalCount} personal ${l.personalCount === 1 ? 'item' : 'items'} on this receipt, paid by the claimant and not claimed` : null,
-      hasPhoto: photoIds.has(l.expense.id),
+      hasPhoto: photoIds.has(l.expense.id), warning: warnings[l.expense.id] ?? null,
     })),
     totalPence: c.totalPence, vatPence: claimVatTotal(c), advancePence: c.meta.advancePence ?? 0, owedPence: c.owedPence, handBackPence: c.handBackPence,
     costCentre: c.meta.costCentre || null, project: c.meta.project || null, abroad: !!c.meta.abroad, sentAt: now.toISOString(),

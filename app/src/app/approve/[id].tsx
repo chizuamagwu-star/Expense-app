@@ -107,6 +107,7 @@ function Line({ l, photos, first, onPhoto }: { l: ApprovalLine; photos: string[]
           {l.detail ? <Muted>{l.detail}</Muted> : null}
           {l.items.length ? <Muted>{l.items.join(', ')}</Muted> : null}
           {l.personalNote ? <Muted>{l.personalNote}</Muted> : null}
+          {l.warning ? <Text style={st.warning}>⚠️ {l.warning}</Text> : null}
         </View>
         <Text style={st.name}>{gbp(l.claimedPence)}</Text>
       </View>
@@ -124,6 +125,7 @@ function Line({ l, photos, first, onPhoto }: { l: ApprovalLine; photos: string[]
 }
 
 const st = StyleSheet.create({
+  warning: { fontSize: 13, fontWeight: '600', color: colours.danger },
   total: { fontSize: 32, fontWeight: '700', color: colours.text },
   head: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6 },
   headText: { fontSize: 13, fontWeight: '700', color: colours.muted, letterSpacing: 0.3 },
