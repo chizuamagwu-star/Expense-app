@@ -2,6 +2,7 @@
 // a link with a secret token, sees the claim, and approves or sends it back with a note; the claimant's app checks
 // the answer with its own token. Tokens are random and only their hashes are stored. Nothing here has a user id.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import webpush from "npm:web-push@3.6.7";
 
 const MAX_PHOTOS = 30;
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -23,6 +24,30 @@ async function hash(t: string) {
   return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The claimant's push address, checked: https endpoint, short keys, and the page to open (a claim). */
+function readNotify(n: unknown) {
+  if (!n || typeof n !== "object") return null;
+  const { endpoint, p256dh, auth, url } = n as Record<string, unknown>;
+  if (typeof endpoint !== "string" || !/^https:\/\//.test(endpoint) || endpoint.length > 1000) return null;
+  if (typeof p256dh !== "string" || p256dh.length > 200 || typeof auth !== "string" || auth.length > 100) return null;
+  return { endpoint, p256dh, auth, url: typeof url === "string" && /^\/claim\/[^?#\s]{1,200}$/.test(url) ? url : "/" };
+}
+
+/** Tells the claimant's phone the answer. Uses the same web push keys as the evening reminder (kept in the Vault). */
+async function tellClaimant(notify: { endpoint: string; p256dh: string; auth: string; url: string }, claimName: string, decision: string, note: string | null) {
+  try {
+    const { data: keys } = await db.rpc("reminder_keys").single<{ vapid_public: string; vapid_private: string }>();
+    if (!keys?.vapid_public || !keys?.vapid_private) return;
+    webpush.setVapidDetails("mailto:reminders@expenseapp.invalid", keys.vapid_public, keys.vapid_private);
+    const name = claimName.slice(0, 60) || "Your claim";
+    const message = decision === "approved"
+      ? { title: "Claim approved ✓", body: note ? `${name}: "${note.slice(0, 120)}"` : `${name} was approved.` }
+      : { title: "Claim sent back", body: note ? `${name}: "${note.slice(0, 120)}"` : `${name} needs another look.` };
+    await webpush.sendNotification({ endpoint: notify.endpoint, keys: { p256dh: notify.p256dh, auth: notify.auth } },
+      JSON.stringify({ ...message, url: notify.url, tag: "approval", badge: false }), { TTL: 7 * 86400, urgency: "high" });
+  } catch { /* the phone may have turned notifications off; the app still shows the answer when the claim is opened */ }
+}
 
 async function cleanUp() {
   const { data } = await db.from("claim_approvals").select("id, photo_paths").lt("expires_at", new Date().toISOString()).limit(50);
@@ -54,7 +79,7 @@ Deno.serve(async (req) => {
     await cleanUp();
     const owner = token(), view = token();
     const { data: row, error } = await db.from("claim_approvals")
-      .insert({ owner_hash: await hash(owner), view_hash: await hash(view), claim }).select("id").single();
+      .insert({ owner_hash: await hash(owner), view_hash: await hash(view), claim, notify: readNotify(body.notify) }).select("id").single();
     if (error || !row) return reply(500, { error: "could not save" });
     const paths: string[] = [];
     for (let i = 0; i < photos.length; i++) {
@@ -87,7 +112,10 @@ Deno.serve(async (req) => {
     const note = typeof body.note === "string" ? body.note.slice(0, 1000) : null;
     const name = typeof body.approverName === "string" ? body.approverName.slice(0, 120) : null;
     const now = new Date();
+    if (row.status !== "waiting") return reply(409, { error: "already answered", status: row.status });
     await db.from("claim_approvals").update({ status: decision, note, approver_name: name, decided_at: now.toISOString(), expires_at: new Date(now.getTime() + 30 * 86400000).toISOString() }).eq("id", row.id);
+    const notify = readNotify(row.notify);
+    if (notify) await tellClaimant(notify, String((row.claim as { name?: string })?.name ?? ""), decision, note);
     return reply(200, { status: decision });
   }
 

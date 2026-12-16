@@ -81,3 +81,8 @@ export function onNotificationTap(open: (url: string) => void): () => void {
   });
   return () => sub.remove();
 }
+
+export type PushAddress = { endpoint: string; p256dh: string; auth: string };
+/** The phone app tells you the answer when you open the claim; answer notifications are website-only for now. */
+export const approvalNoticeSupport = (): 'yes' | 'homeScreen' | 'no' => 'no';
+export const approvalPushAddress = (): Promise<PushAddress | null> => Promise.resolve(null);

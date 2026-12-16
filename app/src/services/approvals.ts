@@ -4,6 +4,7 @@ import { Profile } from '@/domain/types';
 import { Claim } from '@/domain/work';
 import { server, serverConfigured } from './config';
 import { approvalPhotos } from './approvalPhotos';
+import type { PushAddress } from './reminders';
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   if (!serverConfigured()) throw new Error('no server');
@@ -15,10 +16,10 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 /** Sends the claim (work items and receipt photos) and returns its approval link and the claimant's own token. */
-export async function sendForApproval(c: Claim, profile: Profile, siteUrl: string): Promise<{ id: string; ownerToken: string; link: string }> {
+export async function sendForApproval(c: Claim, profile: Profile, siteUrl: string, notify?: (PushAddress & { url: string }) | null): Promise<{ id: string; ownerToken: string; link: string }> {
   const photos = await approvalPhotos(c);
   const claim = approvalClaim(c, profile, new Set(c.lines.filter((_, i) => photos.some((p) => p.line === i)).map((l) => l.expense.id)), new Date());
-  const r = await call<{ id: string; ownerToken: string; viewToken: string }>({ action: 'create', claim, photos });
+  const r = await call<{ id: string; ownerToken: string; viewToken: string }>({ action: 'create', claim, photos, ...(notify ? { notify } : {}) });
   return { id: r.id, ownerToken: r.ownerToken, link: `${siteUrl}/approve/${r.id}?t=${r.viewToken}` };
 }
 

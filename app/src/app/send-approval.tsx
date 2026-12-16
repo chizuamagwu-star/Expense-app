@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Share, StyleSheet, Text } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { NEW_HOME } from '@/domain/move';
 import { format, money } from '@/domain/money';
 import { setClaimMeta } from '@/domain/claimSections';
@@ -8,6 +8,7 @@ import { claimsList, markSent } from '@/domain/work';
 import { Button, Card, Field, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { sendForApproval, withdrawApproval } from '@/services/approvals';
+import { approvalNoticeSupport, approvalPushAddress } from '@/services/reminders';
 import { update, useAppState } from '@/state/store';
 
 /** Send a claim for approval: makes a private link the approver opens in any browser. No app needed. */
@@ -20,6 +21,8 @@ export default function SendApprovalScreen() {
   const [link, setLink] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
+  const [tell, setTell] = useState(true);
+  const [support] = useState(approvalNoticeSupport);
   if (!c) return <Screen><Muted>This claim has nothing on it any more.</Muted></Screen>;
   const who = state.profile.claimant?.fullName || state.profile.name || '';
   const subject = `Expense claim to approve: ${c.name}, ${format(money(c.totalPence))}`;
@@ -27,12 +30,15 @@ export default function SendApprovalScreen() {
 
   async function go() {
     if (!c) return;
+    // Asked straight from the tap: browsers only show the "Allow notifications?" question then.
+    const address = tell && support === 'yes' ? approvalPushAddress() : Promise.resolve(null);
     setBusy(true); setErr('');
     try {
       const old = c.meta.approval;
       if (old) void withdrawApproval(old.id, old.ownerToken).catch(() => undefined);
       const site = Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : NEW_HOME;
-      const r = await sendForApproval(c, state.profile, site);
+      const push = await address;
+      const r = await sendForApproval(c, state.profile, site, push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null);
       update((s) => markSent(setClaimMeta(s, c.key, { approval: { id: r.id, ownerToken: r.ownerToken, approverEmail: email.trim() || undefined, sentAt: new Date().toISOString(), status: 'waiting' } }), c.key, new Date()));
       setLink(r.link);
     } catch {
@@ -46,7 +52,7 @@ export default function SendApprovalScreen() {
       {link ? (
         <Card style={{ gap: 10 }}>
           <Title>Ready ✓</Title>
-          <Muted>Send this link to {email.trim() || 'whoever approves your claims'}. They open it in a browser, see every item and receipt, and tap Approve or Send back. You’ll see their answer on the claim.</Muted>
+          <Muted>Send this link to {email.trim() || 'whoever approves your claims'}. They open it in a browser, see every item and receipt, and tap Approve or Send back. You’ll see their answer on the claim{tell && support === 'yes' ? ', and get a notification on this phone' : ''}.</Muted>
           <Text selectable style={st.link}>{link}</Text>
           <Button title="📧  Email it to them" onPress={() => Linking.openURL(`mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body(link))}`)} />
           <Button title={copied ? 'Copied ✓' : 'Copy link'} kind="plain" onPress={() => { if (Platform.OS === 'web') void navigator.clipboard?.writeText(link).then(() => setCopied(true)); else void Share.share({ message: link }); }} />
@@ -61,6 +67,15 @@ export default function SendApprovalScreen() {
             <Muted>It’s kept on the app’s server (in the EU) and deleted 30 days after they answer, or after 45 days if they don’t.</Muted>
           </Card>
           <Field label="Approver’s email (optional)" placeholder="e.g. manager@imperial.ac.uk" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
+          {support !== 'no' ? (
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={st.t}>🔔 Tell me when they answer</Text>
+                <Muted>{support === 'homeScreen' ? 'Add this website to your Home Screen first (Share, then Add to Home Screen), then open it from there.' : 'A notification on this phone when they approve or send it back.'}</Muted>
+              </View>
+              {support === 'yes' ? <Switch value={tell} onValueChange={setTell} accessibilityLabel="Tell me when they answer" /> : null}
+            </Card>
+          ) : null}
           {err ? <Text style={{ color: colours.danger, fontWeight: '600' }}>{err}</Text> : null}
           <Button title={busy ? 'Sending… (photos can take a moment)' : c.meta.approval ? 'Send a new link' : 'Make the approval link'} disabled={busy} onPress={go} />
         </>
@@ -69,4 +84,4 @@ export default function SendApprovalScreen() {
   );
 }
 
-const st = StyleSheet.create({ link: { fontSize: 13, color: colours.accent, padding: 10, backgroundColor: '#F1F5F3', borderRadius: 8 } });
+const st = StyleSheet.create({ t: { fontSize: 15, fontWeight: '600', color: colours.text }, link: { fontSize: 13, color: colours.accent, padding: 10, backgroundColor: '#F1F5F3', borderRadius: 8 } });

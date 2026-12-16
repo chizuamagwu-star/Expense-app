@@ -70,3 +70,27 @@ export async function clearBadge(): Promise<void> {
 
 /** On the website the service worker opens the right page itself. */
 export function onNotificationTap(_open: (url: string) => void): () => void { return () => undefined; }
+
+export type PushAddress = { endpoint: string; p256dh: string; auth: string };
+/** Can this browser get a notification when an approver answers? 'homeScreen': iPhone, add the site to the Home Screen first. */
+export const approvalNoticeSupport = (): 'yes' | 'homeScreen' | 'no' =>
+  needsHomeScreen() ? 'homeScreen' : supported() && serverConfigured() ? 'yes' : 'no';
+
+/**
+ * Asks to allow notifications (call it straight from the tap, before anything else waits) and returns this browser's
+ * push address, or null. Only this address goes with the approval; it is deleted with it.
+ */
+export function approvalPushAddress(): Promise<PushAddress | null> {
+  if (approvalNoticeSupport() !== 'yes') return Promise.resolve(null);
+  const asked = Notification.permission === 'granted' ? Promise.resolve('granted' as NotificationPermission) : Notification.requestPermission();
+  return asked.then(async (permission) => {
+    if (permission !== 'granted') return null;
+    const key = await rpc('reminder_public_key', {});
+    if (typeof key !== 'string' || key.length < 40) return null;
+    const reg = await registration();
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) as BufferSource }));
+    const json = sub.toJSON();
+    return json.endpoint && json.keys?.p256dh && json.keys?.auth ? { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth } : null;
+  }).catch(() => null);
+}
