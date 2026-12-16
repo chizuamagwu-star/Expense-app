@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { format, money } from '@/domain/money';
+import { ComponentRef, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { merchantName } from '@/domain/breakdown';
 
-import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent } from '@/domain/work';
+import { claimsList, claimStatus, deleteClaim, endTrip, markPaid, markSent, missingPhotos } from '@/domain/work';
 import { Button, Card, Label, Muted, Screen, Title } from '@/components/ui';
 import { ApprovalCard, ClaimDetails, ClaimLines, ClaimMoney } from '@/components/ClaimParts';
 import { colours } from '@/components/theme';
@@ -37,7 +37,17 @@ export default function ClaimScreen() {
   const [busy, setBusy] = useState<Way | null>(null);
   const [done, setDone] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  if (!c) return <Screen><Muted>This claim has nothing on it any more.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [sendY, setSendY] = useState(0);
+  const sendRef = useRef<ComponentRef<typeof View>>(null);
+  /** "Ready to send ›": jump down to the Send it options. On the website the section scrolls itself into view. */
+  function toSend() {
+    const el = sendRef.current as unknown as { scrollIntoView?: (o: object) => void } | null;
+    if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else scroll.current?.scrollTo({ y: Math.max(0, sendY - 12), animated: true });
+  }
+  if (!c) return <Screen scrollRef={scroll}><Muted>This claim has nothing on it any more.</Muted><Button title="Back" kind="plain" onPress={() => router.back()} /></Screen>;
+  const noPhoto = missingPhotos(c);
   const tripId = c.key.startsWith('trip:') ? c.key.slice(5) : null;
 
   async function send(way: Way) {
@@ -64,12 +74,20 @@ export default function ClaimScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Claim' }} />
       <ApprovalCard c={c} />
-      <Card style={{ gap: 4 }}>
-        <Muted>{c.name}{c.payer ? ` · for ${c.payer}` : ''}</Muted>
-        <Text style={st.total}>{format(money(c.totalPence))}</Text>
-        <Muted>to get back · {c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}{c.personalPence ? ` · ${format(money(c.personalPence))} was yours, not claimed` : ''}</Muted>
+      <Card style={{ gap: 12 }}>
+        <Muted>{c.name}{c.payer ? ` · ${c.payer}` : ''}</Muted>
         <ClaimMoney c={c} />
-        <Text style={[st.status, c.paidAt ? { color: colours.accent } : null]}>{claimStatus(c)}</Text>
+        <View style={st.footRow}>
+          <Text style={st.foot}>{c.lines.length} {c.lines.length === 1 ? 'purchase' : 'purchases'}</Text>
+          {!c.sentAt && !c.paidAt && c.lines.length ? (
+            <Pressable accessibilityRole="button" onPress={toSend}>
+              <Text style={st.go}>{c.ongoing ? 'Send it ›' : 'Ready to send ›'}</Text>
+            </Pressable>
+          ) : <Text style={[st.status, c.paidAt ? { color: colours.accent } : null]}>{claimStatus(c, new Date())}</Text>}
+        </View>
+        {!c.sentAt && noPhoto.length ? (
+          <Text style={st.warn}>⚠️ {noPhoto.length === 1 ? `1 purchase has no receipt photo (${merchantName(noPhoto[0].expense)})` : `${noPhoto.length} purchases have no receipt photo`}. Finance teams often send claims back for this.</Text>
+        ) : null}
       </Card>
 
       {c.ongoing && tripId ? (
@@ -111,7 +129,7 @@ export default function ClaimScreen() {
         <Button title="Close claim" kind="plain" onPress={() => update((s) => endTrip(s, tripId, new Date()))} />
       ) : null}
       {c.lines.length ? (
-        <>
+        <View ref={sendRef} style={{ gap: 12 }} onLayout={(ev) => setSendY(ev.nativeEvent.layout.y)}>
           <Label>Send it</Label>
           <Card style={{ gap: 0, paddingVertical: 2 }}>
             {SEND_WAYS.map(([way, icon, title, sub], i) => (
@@ -128,7 +146,7 @@ export default function ClaimScreen() {
           {done ? <Text style={st.done}>{done}</Text> : null}
           <Muted>Only work items are listed; your own items stay private. Everything is made on this device.</Muted>
           {!c.sentAt ? <Button title="Mark as sent" kind="plain" onPress={() => update((s) => markSent(s, c.key, new Date()))} /> : null}
-        </>
+        </View>
       ) : null}
 
       {c.sentAt ? (
@@ -151,7 +169,10 @@ export default function ClaimScreen() {
 }
 
 const st = StyleSheet.create({
-  total: { fontSize: 32, fontWeight: '700', color: colours.text },
+  footRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  go: { fontSize: 15, fontWeight: '700', color: colours.accent },
+  warn: { fontSize: 13, color: colours.warn, backgroundColor: colours.warnSoft, borderRadius: 10, padding: 10, overflow: 'hidden' },
+  foot: { fontSize: 14, color: colours.muted },
   status: { fontSize: 14, color: colours.muted, fontWeight: '600', paddingTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },

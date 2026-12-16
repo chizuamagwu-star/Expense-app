@@ -11,6 +11,7 @@ import { approvalText } from '@/domain/approval';
 import { approvalStatus } from '@/services/approvals';
 import { Card, Muted } from '@/components/ui';
 import { colours } from '@/components/theme';
+import { WORK_BLUE } from '@/components/SideSwitch';
 import { update } from '@/state/store';
 
 const gbp = (p: number) => format(money(p));
@@ -97,14 +98,50 @@ export function ClaimDetails({ c, state }: { c: Claim; state: AppState }) {
   );
 }
 
-/** Total, and with an advance: what's owed to you or what to hand back. */
+/** Spent and advance as two bold numbers, then who owes whom: green owed to you, red you owe back. Tap the advance to change it. */
 export function ClaimMoney({ c }: { c: Claim }) {
-  if (!c.meta.advancePence) return null;
+  const advance = c.meta.advancePence ?? 0;
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  const even = advance > 0 && !c.owedPence && !c.handBackPence;
+  const [label, amount, tone] = c.handBackPence ? ['You owe back', c.handBackPence, 'owe'] as const
+    : even ? ['Nothing owed either way', 0, 'even'] as const : ['Owed to you', c.owedPence, 'owed'] as const;
+  const open = () => { setText(advance ? (advance / 100).toFixed(2) : ''); setEditing(true); };
+  const save = () => {
+    const p = Math.round(parseFloat(text.replace(/[£,\s]/g, '')) * 100);
+    update((s) => setClaimMeta(s, c.key, { advancePence: p > 0 ? p : undefined }));
+    setEditing(false);
+  };
   return (
-    <View style={{ gap: 2, paddingTop: 4 }}>
-      <Muted>Spent {gbp(c.totalPence)} · advance {gbp(c.meta.advancePence)}</Muted>
-      {c.handBackPence ? <Text style={[st.name, { color: colours.danger }]}>{gbp(c.handBackPence)} to hand back</Text>
-        : <Text style={[st.name, { color: colours.accent }]}>{gbp(c.owedPence)} owed to you</Text>}
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={st.stat}><Text style={st.statLabel}>SPENT</Text><Text style={st.statNum}>{gbp(c.totalPence)}</Text></View>
+        {editing ? (
+          <View style={[st.stat, st.adv, { gap: 4 }]}>
+            <Text style={st.statLabel}>ADVANCE (£)</Text>
+            <TextInput autoFocus value={text} onChangeText={setText} onSubmitEditing={save} placeholder="e.g. 300" placeholderTextColor={colours.muted}
+              keyboardType="decimal-pad" accessibilityLabel="Advance in pounds" style={[st.input, { paddingVertical: 6 }]} />
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <Text style={st.link} onPress={save}>Save</Text>
+              <Text style={[st.link, { color: colours.muted }]} onPress={() => setEditing(false)}>Cancel</Text>
+            </View>
+          </View>
+        ) : advance ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Advance ${gbp(advance)}, tap to change`} onPress={open} style={[st.stat, st.adv]}>
+            <Text style={st.statLabel}>ADVANCE ✎</Text><Text style={[st.statNum, { color: WORK_BLUE }]}>{gbp(advance)}</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={open} style={[st.stat, st.addAdv]}>
+            <Text style={[st.link, { color: WORK_BLUE }]}>+ Add an advance</Text>
+            <Muted>Money given up front</Muted>
+          </Pressable>
+        )}
+      </View>
+      <View style={[st.res, tone === 'owe' ? st.resOwe : tone === 'even' ? st.resEven : st.resOwed]}>
+        <Text style={[st.resLabel, { color: tone === 'owe' ? colours.danger : tone === 'even' ? colours.text : colours.accent }]}>{label}</Text>
+        {tone !== 'even' ? <Text style={[st.resNum, { color: tone === 'owe' ? colours.danger : colours.accent }]}>{gbp(amount)}</Text> : null}
+      </View>
+      {advance ? <Text style={st.sum}>{gbp(c.totalPence)} spent − {gbp(advance)} advance</Text> : null}
     </View>
   );
 }
@@ -121,6 +158,18 @@ function Box({ label, value, placeholder, onSave, keyboard }: { label: string; v
 }
 
 const st = StyleSheet.create({
+  stat: { flex: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colours.bg },
+  adv: { backgroundColor: '#EAF2FB' },
+  statLabel: { fontSize: 11, fontWeight: '700', color: colours.muted, letterSpacing: 0.5 },
+  statNum: { fontSize: 24, fontWeight: '800', color: colours.text, marginTop: 2 },
+  res: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  resOwed: { backgroundColor: colours.accentSoft },
+  resOwe: { backgroundColor: colours.dangerSoft },
+  resEven: { backgroundColor: colours.bg },
+  resLabel: { fontSize: 16, fontWeight: '700' },
+  resNum: { fontSize: 26, fontWeight: '800' },
+  addAdv: { backgroundColor: 'white', borderWidth: 1, borderStyle: 'dashed', borderColor: WORK_BLUE, justifyContent: 'center', gap: 2 },
+  sum: { fontSize: 13, color: colours.muted, textAlign: 'right', marginTop: -4 },
   head: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6 },
   headText: { fontSize: 13, fontWeight: '700', color: colours.muted, letterSpacing: 0.3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },

@@ -236,3 +236,18 @@ test('the claim email has a clear subject and never names personal items', () =>
   expect(m.body).not.toMatch(/Marlboro/);
   expect(m.body.endsWith('Chi')).toBe(true);
 });
+
+describe('claim status and missing photos', () => {
+  const { claimStatus, missingPhotos } = jest.requireActual('@/domain/work');
+  const line = (id: string, extra = {}) => ({ expense: { id, source: 'receipt', merchant: id, ...extra }, workPence: 100, personalPence: 0, workItems: [], personalCount: 0, section: 'other' });
+  test('sent claims say how long they have waited', () => {
+    const c = { paidAt: null, sentAt: '2026-12-03T10:00:00Z', ongoing: false, lines: [] };
+    expect(claimStatus(c, new Date('2026-12-08T12:00:00Z'))).toBe('Sent 3 Dec · waiting 5 days');
+    expect(claimStatus(c, new Date('2026-12-04T12:00:00Z'))).toBe('Sent 3 Dec · waiting 1 day');
+    expect(claimStatus({ ...c, sentAt: null })).toBe('Ready to send');
+  });
+  test('purchases without a receipt photo, mileage excluded', () => {
+    const c = { lines: [line('a', { photoCount: 1 }), line('b'), line('m', { source: 'mileage' })] };
+    expect(missingPhotos(c).map((l: { expense: { id: string } }) => l.expense.id)).toEqual(['b']);
+  });
+});

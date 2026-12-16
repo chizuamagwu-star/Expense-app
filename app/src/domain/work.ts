@@ -248,8 +248,18 @@ export function tripSpendsOn(state: AppState, day: string): Expense[] {
 const shortDay = (day: string) => { const d = new Date(`${day}T12:00:00Z`); return `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()].slice(0, 3)}`; };
 
 /** Where a claim is up to, in a few words. */
-export const claimStatus = (c: Claim): string =>
-  c.paidAt ? `✓ Paid back ${shortDay(c.paidAt.slice(0, 10))}` : c.sentAt ? `Sent ${shortDay(c.sentAt.slice(0, 10))} · waiting to be paid` : c.ongoing ? 'Still open' : 'Ready to send';
+export const claimStatus = (c: Claim, now?: Date): string => {
+  if (c.paidAt) return `✓ Paid back ${shortDay(c.paidAt.slice(0, 10))}`;
+  if (c.sentAt) {
+    const days = now ? Math.floor((now.getTime() - Date.parse(c.sentAt)) / DAY_MS) : null;
+    return `Sent ${shortDay(c.sentAt.slice(0, 10))} · ${days === null ? 'waiting to be paid' : days < 1 ? 'waiting since today' : `waiting ${days} ${days === 1 ? 'day' : 'days'}`}`;
+  }
+  return c.ongoing ? 'Still open' : 'Ready to send';
+};
+
+/** Purchases on a claim with no receipt photo (mileage needs none). Finance teams most often send claims back for these. */
+export const missingPhotos = (c: Claim): ClaimLine[] =>
+  c.lines.filter((l) => l.expense.source !== 'mileage' && !l.expense.mileage && !(l.expense.photoCount ?? 0));
 
 // ---- Work insights ----
 
