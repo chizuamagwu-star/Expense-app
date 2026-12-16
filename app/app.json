@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Expenses",
+    "slug": "expense-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "uk.expenseapp.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "uk.expenseapp.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lets you pick a photo of a receipt to read your purchases.",
+          "cameraPermission": "Lets you photograph receipts, till screens and items."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "scheme": "expenseapp",
+    "experiments": {
+      "typedRoutes": true,
+      "baseUrl": ""
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    }
+  }
+}

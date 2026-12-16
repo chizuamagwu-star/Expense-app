@@ -1,0 +1,6 @@
+# Supabase project settings used by `supabase functions deploy` and `supabase db push`.
+project_id = "expense-app"
+
+[functions.read-photo]
+# The app calls this without a signed-in user. Spending is protected by a daily cap in the database instead.
+verify_jwt = false
