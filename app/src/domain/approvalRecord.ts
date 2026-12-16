@@ -53,6 +53,7 @@ export function approvalStamp(c: Claim): { lines: string[]; changed: string | nu
     `Approval link sent ${whenDay(a.sentAt)}${a.approverEmail ? ` to ${a.approverEmail}` : ''}`,
   ];
   if (a.note) lines.push(`Note: “${a.note}”`);
+  if (a.financeApprovedAt) lines.push(`Approved for payment by finance on ${when(a.financeApprovedAt)}`);
   return { lines, changed: changeLine(c), name: approverLabel(a), date: a.decidedAt };
 }
 

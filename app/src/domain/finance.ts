@@ -8,8 +8,11 @@ export type FinanceEvent = { at: string; text: string };
 export type FinanceClaim = {
   id: string; claim: ApprovalClaim; status: FinanceStatus; note: string | null; approverName: string | null;
   createdAt: string; decidedAt: string | null; paidAt: string | null; events: FinanceEvent[]; photoCount: number;
+  /** Finance checked it and approved it for payment: the step a team's bundle counts. */
+  financeApprovedAt?: string | null;
 };
-export type Stage = 'toPay' | 'waiting' | 'sentBack' | 'paid' | 'replaced';
+export type Usage = { used: number; bundle: number; since: string };
+export type Stage = 'toCheck' | 'toPay' | 'waiting' | 'sentBack' | 'paid' | 'replaced';
 export type Flag = { tone: 'danger' | 'warn' | 'info'; title: string; text: string };
 export type Filter = 'all' | Stage | 'look';
 
@@ -20,11 +23,11 @@ export const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day
 export function stageOf(f: FinanceClaim): Stage {
   if (f.status === 'withdrawn') return 'replaced';
   if (f.paidAt) return 'paid';
-  if (f.status === 'approved') return 'toPay';
+  if (f.status === 'approved') return f.financeApprovedAt ? 'toPay' : 'toCheck';
   return f.status === 'sentBack' ? 'sentBack' : 'waiting';
 }
 export const STAGE_LABEL: Record<Stage, string> = {
-  toPay: 'Approved · to pay', waiting: 'Waiting for manager', sentBack: 'Sent back', paid: 'Paid', replaced: 'Replaced by a newer version',
+  toCheck: 'Manager approved · to check', toPay: 'Approved for payment', waiting: 'Waiting for manager', sentBack: 'Sent back', paid: 'Paid', replaced: 'Replaced by a newer version',
 };
 
 /** What finance should look at before paying. */
@@ -53,10 +56,11 @@ export function financeTotals(list: FinanceClaim[], now: Date) {
   const month = now.toISOString().slice(0, 7);
   const paidThisMonth = of('paid').filter((f) => f.paidAt!.slice(0, 7) === month);
   return {
+    toCheck: { pence: sum(of('toCheck')), count: of('toCheck').length },
     toPay: { pence: sum(of('toPay')), count: of('toPay').length },
     waiting: { pence: sum(of('waiting')), count: of('waiting').length },
     paid: { pence: sum(paidThisMonth), count: paidThisMonth.length },
-    vatPence: sum([...of('toPay'), ...of('paid')], 'vatPence'),
+    vatPence: sum([...of('toCheck'), ...of('toPay'), ...of('paid')], 'vatPence'),
     look: list.filter(needsLook).length,
   };
 }
@@ -70,6 +74,7 @@ export function recordLines(f: FinanceClaim): string[] {
     `${f.status === 'sentBack' ? 'Sent back' : 'Approved'} by ${who}${f.decidedAt ? ` on ${when(f.decidedAt)}` : ''}`,
     `Approval link sent ${when(c.sentAt)}${c.approverEmail ? ` to ${c.approverEmail}` : ''}`,
     ...(f.note ? [`Note: “${f.note}”`] : []),
+    ...(f.financeApprovedAt ? [`Approved for payment by finance ${when(f.financeApprovedAt)}`] : []),
     ...(f.paidAt ? [`Marked paid ${when(f.paidAt)}`] : []),
   ];
 }
@@ -79,6 +84,15 @@ export function monthRows(list: FinanceClaim[]) {
   return list.filter((f) => stageOf(f) === 'toPay' || stageOf(f) === 'paid').flatMap((f) => f.claim.lines.map((l) => ({
     claimant: f.claim.claimant, staffId: f.claim.staffId ?? '', claim: f.claim.purpose, costCentre: f.claim.costCentre ?? '', project: f.claim.project ?? '',
     date: l.day, shop: l.shop, section: l.section, claimedPence: l.claimedPence, vatPence: l.vatPence,
-    approvedBy: f.approverName ?? '', approvedOn: f.decidedAt ? f.decidedAt.slice(0, 10) : '', paidOn: f.paidAt ? f.paidAt.slice(0, 10) : '',
+    approvedBy: f.approverName ?? '', approvedOn: f.decidedAt ? f.decidedAt.slice(0, 10) : '', financeOn: f.financeApprovedAt ? f.financeApprovedAt.slice(0, 10) : '', paidOn: f.paidAt ? f.paidAt.slice(0, 10) : '',
   })));
+}
+
+/** "212 of 1,000 claims used this year" and whether they're near the end of the bundle. */
+export function usageText(u: Usage): { text: string; sub: string; tone: 'ok' | 'near' | 'over' } {
+  const n = (x: number) => x.toLocaleString('en-GB');
+  const since = new Date(u.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
+  const tone = u.used > u.bundle ? 'over' : u.used >= u.bundle * 0.8 ? 'near' : 'ok';
+  const extra = u.used > u.bundle ? ` · ${n(u.used - u.bundle)} over, charged at your bundle’s rate` : '';
+  return { text: `${n(u.used)} of ${n(u.bundle)} claims used this year`, sub: `Counts claims finance approved for payment since ${since}${extra}`, tone };
 }

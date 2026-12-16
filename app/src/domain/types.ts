@@ -116,6 +116,8 @@ export type ClaimMeta = {
     fingerprint?: string; sentTotalPence?: number;
     /** The finance team's latest question, if they asked one. */
     financeQuestion?: string;
+    /** When finance approved it for payment (finance teams only). */
+    financeApprovedAt?: string;
   };
 };
 

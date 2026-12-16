@@ -67,8 +67,16 @@ async function cleanUp() {
 /** The finance team, if the finance link's token is right. */
 async function financeTeam(team: unknown, t: unknown) {
   if (typeof team !== "string" || !UUID.test(team) || typeof t !== "string" || t.length < 20) return null;
-  const { data } = await db.from("finance_teams").select("id, name, code").eq("id", team).eq("finance_hash", await hash(t)).maybeSingle();
+  const { data } = await db.from("finance_teams").select("id, name, code, bundle_claims, year_start").eq("id", team).eq("finance_hash", await hash(t)).maybeSingle();
   return data;
+}
+
+/** The start of the team's current contract year: the latest anniversary of year_start. */
+function contractYear(start: string, now = new Date()) {
+  const d = new Date(start);
+  d.setUTCFullYear(now.getUTCFullYear());
+  if (d > now) d.setUTCFullYear(now.getUTCFullYear() - 1);
+  return d.toISOString();
 }
 
 async function find(id: unknown, field: "owner_hash" | "view_hash", t: unknown) {
@@ -144,7 +152,7 @@ Deno.serve(async (req) => {
     const row = await find(body.id, "owner_hash", body.owner);
     if (!row) return reply(404, { error: "not found or expired" });
     const asked = (row.events ?? []).filter((e: { text: string }) => e.text.startsWith("Finance asked: ")).pop();
-    return reply(200, { status: row.status, note: row.note, approverName: row.approver_name, decidedAt: row.decided_at, paidAt: row.paid_at, financeQuestion: asked ? asked.text.slice(15) : null, team: !!row.team_id });
+    return reply(200, { status: row.status, note: row.note, approverName: row.approver_name, decidedAt: row.decided_at, paidAt: row.paid_at, financeApprovedAt: row.finance_approved_at, financeQuestion: asked ? asked.text.slice(15) : null, team: !!row.team_id });
   }
 
   if (body.action === "withdraw") {
@@ -184,11 +192,14 @@ Deno.serve(async (req) => {
   if (body.action === "finance_list") {
     const team = await financeTeam(body.team, body.t);
     if (!team) return reply(404, { error: "not found" });
-    const { data } = await db.from("claim_approvals").select("id, claim, status, note, approver_name, created_at, decided_at, paid_at, events, photo_paths")
+    const { data } = await db.from("claim_approvals").select("id, claim, status, note, approver_name, created_at, decided_at, paid_at, finance_approved_at, events, photo_paths")
       .eq("team_id", team.id).order("created_at", { ascending: false }).limit(300);
-    return reply(200, { team: { name: team.name, code: team.code }, claims: (data ?? []).map((r) => ({
-      id: r.id, claim: r.claim, status: r.status, note: r.note, approverName: r.approver_name, createdAt: r.created_at,
-      decidedAt: r.decided_at, paidAt: r.paid_at, events: r.events ?? [], photoCount: r.photo_paths?.length ?? 0 })) });
+    const since = contractYear(team.year_start);
+    const { count } = await db.from("claim_approvals").select("id", { count: "exact", head: true }).eq("team_id", team.id).gte("finance_approved_at", since);
+    return reply(200, { team: { name: team.name, code: team.code }, usage: { used: count ?? 0, bundle: team.bundle_claims, since },
+      claims: (data ?? []).map((r) => ({
+        id: r.id, claim: r.claim, status: r.status, note: r.note, approverName: r.approver_name, createdAt: r.created_at,
+        decidedAt: r.decided_at, paidAt: r.paid_at, financeApprovedAt: r.finance_approved_at, events: r.events ?? [], photoCount: r.photo_paths?.length ?? 0 })) });
   }
 
   if (body.action === "finance_photos") {
@@ -200,18 +211,37 @@ Deno.serve(async (req) => {
     return reply(200, { photos: urls.map((u: { signedUrl: string }) => u.signedUrl) });
   }
 
-  if (body.action === "finance_paid" || body.action === "finance_ask") {
+  if (["finance_paid", "finance_ask", "finance_approve", "finance_sendback"].includes(String(body.action))) {
     const team = await financeTeam(body.team, body.t);
     if (!team || typeof body.id !== "string" || !UUID.test(body.id)) return reply(404, { error: "not found" });
     const { data: row } = await db.from("claim_approvals").select("*").eq("id", body.id).eq("team_id", team.id).maybeSingle();
     if (!row) return reply(404, { error: "not found" });
     const claimName = String((row.claim as { name?: string })?.name ?? "Your claim").slice(0, 60);
     const notify = readNotify(row.notify);
+    if (body.action === "finance_approve") {
+      if (row.status !== "approved") return reply(409, { error: "not approved by the manager" });
+      if (row.finance_approved_at) return reply(200, { financeApprovedAt: row.finance_approved_at, events: row.events });
+      const at = new Date().toISOString();
+      const events = [...(row.events ?? []), event("Approved for payment by finance")];
+      await db.from("claim_approvals").update({ finance_approved_at: at, events }).eq("id", row.id);
+      if (notify) await tellClaimant(notify, claimName, "finance", null, { title: "Approved by finance ✓", body: `${claimName} is approved for payment.` });
+      return reply(200, { financeApprovedAt: at, events });
+    }
+    if (body.action === "finance_sendback") {
+      const note = clean(body.note, 500);
+      if (!note) return reply(400, { error: "note needed" });
+      if (row.status !== "approved" || row.finance_approved_at) return reply(409, { error: "can't send back now" });
+      const events = [...(row.events ?? []), event(`Sent back by finance: “${note}”`)];
+      await db.from("claim_approvals").update({ status: "sentBack", note: `Finance: ${note}`, events }).eq("id", row.id);
+      if (notify) await tellClaimant(notify, claimName, "sentBack", null, { title: "Claim sent back by finance", body: `${claimName}: "${note.slice(0, 120)}"` });
+      return reply(200, { status: "sentBack", events });
+    }
     if (body.action === "finance_paid") {
       if (row.status !== "approved") return reply(409, { error: "not approved" });
       if (row.paid_at) return reply(200, { paidAt: row.paid_at });
       const at = new Date().toISOString();
-      await db.from("claim_approvals").update({ paid_at: at, events: [...(row.events ?? []), event("Marked paid by finance")] }).eq("id", row.id);
+      // Paying it also approves it for payment, if finance skipped that step.
+      await db.from("claim_approvals").update({ paid_at: at, finance_approved_at: row.finance_approved_at ?? at, events: [...(row.events ?? []), event("Marked paid by finance")] }).eq("id", row.id);
       if (notify) await tellClaimant(notify, claimName, "paid", null, { title: "Claim paid ✓", body: `${claimName}: finance marked it paid.` });
       return reply(200, { paidAt: at });
     }

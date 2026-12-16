@@ -192,9 +192,9 @@ export function ApprovalCard({ c }: { c: Claim }) {
   const [checking, setChecking] = useState(false);
   const apply = useCallback((r: Awaited<ReturnType<typeof approvalStatus>>) => {
     if (!a || r.status === 'withdrawn') return;
-    const q = r.financeQuestion ?? undefined;
-    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName || q !== a.financeQuestion) {
-      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status as typeof a.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined, financeQuestion: q } }));
+    const q = r.financeQuestion ?? undefined, fin = r.financeApprovedAt ?? undefined;
+    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName || q !== a.financeQuestion || fin !== a.financeApprovedAt) {
+      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status as typeof a.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined, financeQuestion: q, financeApprovedAt: fin } }));
     }
     // Finance marked it paid: the claim moves to Paid back.
     if (r.paidAt && !c.paidAt) update((s) => markPaid(s, c.key, true, new Date(r.paidAt!)));
@@ -212,6 +212,7 @@ export function ApprovalCard({ c }: { c: Claim }) {
   return (
     <Card style={{ gap: 6, borderColor: tone }}>
       <Text style={[st.name, { color: tone }]}>{approvalText(a)}</Text>
+      {a.financeApprovedAt && a.status === 'approved' ? <Text style={[st.name, { color: colours.accent }]}>✓ Approved for payment by finance</Text> : null}
       <Muted>Sent {new Date(a.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{a.decidedAt ? ` · answered ${new Date(a.decidedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}</Muted>
       {a.financeQuestion ? (
         <View style={st.question}>

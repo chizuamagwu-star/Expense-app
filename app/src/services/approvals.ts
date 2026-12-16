@@ -1,6 +1,6 @@
 // Approve by link: talks to the claim-approval function on the shared server.
 import { approvalClaim, ApprovalClaim, ApprovalStatus } from '@/domain/approval';
-import { FinanceClaim, FinanceEvent } from '@/domain/finance';
+import { FinanceClaim, FinanceEvent, Usage } from '@/domain/finance';
 import { Profile } from '@/domain/types';
 import { Claim } from '@/domain/work';
 import { server, serverConfigured } from './config';
@@ -30,7 +30,7 @@ export async function sendForApproval(c: Claim, profile: Profile, siteUrl: strin
 }
 
 export const approvalStatus = (id: string, owner: string) =>
-  call<{ status: ApprovalStatus | 'withdrawn'; note: string | null; approverName: string | null; decidedAt: string | null; paidAt?: string | null; financeQuestion?: string | null }>({ action: 'status', id, owner });
+  call<{ status: ApprovalStatus | 'withdrawn'; note: string | null; approverName: string | null; decidedAt: string | null; paidAt?: string | null; financeApprovedAt?: string | null; financeQuestion?: string | null }>({ action: 'status', id, owner });
 
 export const withdrawApproval = (id: string, owner: string) => call<{ ok: boolean }>({ action: 'withdraw', id, owner });
 
@@ -42,7 +42,9 @@ export const decideApproval = (id: string, t: string, decision: 'approved' | 'se
 // ---- Finance teams ----
 export const createTeam = (name: string) => call<{ team: string; code: string; financeToken: string; name: string }>({ action: 'team_create', name });
 export const checkTeam = (code: string) => call<{ name: string }>({ action: 'team_check', code });
-export const financeList = (team: string, t: string) => call<{ team: { name: string; code: string }; claims: FinanceClaim[] }>({ action: 'finance_list', team, t });
+export const financeList = (team: string, t: string) => call<{ team: { name: string; code: string }; usage?: Usage; claims: FinanceClaim[] }>({ action: 'finance_list', team, t });
+export const financeApprove = (team: string, t: string, id: string) => call<{ financeApprovedAt: string; events: FinanceEvent[] }>({ action: 'finance_approve', team, t, id });
+export const financeSendBack = (team: string, t: string, id: string, note: string) => call<{ status: 'sentBack'; events: FinanceEvent[] }>({ action: 'finance_sendback', team, t, id, note });
 export const financePhotos = (team: string, t: string, id: string) => call<{ photos: string[] }>({ action: 'finance_photos', team, t, id });
 export const financePaid = (team: string, t: string, id: string) => call<{ paidAt: string }>({ action: 'finance_paid', team, t, id });
 export const financeAsk = (team: string, t: string, id: string, question: string) => call<{ events: FinanceEvent[] }>({ action: 'finance_ask', team, t, id, question });

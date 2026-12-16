@@ -2,28 +2,28 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { sectionLabel } from '@/domain/approval';
-import { FinanceClaim, financeTotals, Filter, flagsOf, matches, needsLook, recordLines, Stage, STAGE_LABEL, stageOf, when } from '@/domain/finance';
+import { FinanceClaim, financeTotals, Filter, flagsOf, matches, needsLook, recordLines, Stage, STAGE_LABEL, stageOf, Usage, usageText, when } from '@/domain/finance';
 import { format, money } from '@/domain/money';
 import { colours } from '@/components/theme';
-import { financeAsk, financeList, financePaid, financePhotos } from '@/services/approvals';
+import { financeApprove, financeAsk, financeList, financePaid, financePhotos, financeSendBack } from '@/services/approvals';
 import { downloadFinanceExcel, financeExcel } from '@/services/financeFiles';
 import { update } from '@/state/store';
 
 const gbp = (p: number) => format(money(p));
 const niceDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const STAGE_STYLE: Record<Stage, { bg: string; fg: string }> = {
-  toPay: { bg: '#E3F1EC', fg: '#15513F' }, waiting: { bg: '#FCEBDD', fg: '#8A4A12' }, sentBack: { bg: '#FBE4E2', fg: '#8C1D17' },
+  toCheck: { bg: '#E8F0FB', fg: '#1B4F8F' }, toPay: { bg: '#E3F1EC', fg: '#15513F' }, waiting: { bg: '#FCEBDD', fg: '#8A4A12' }, sentBack: { bg: '#FBE4E2', fg: '#8C1D17' },
   paid: { bg: '#EDECE8', fg: '#45454C' }, replaced: { bg: '#EDECE8', fg: '#45454C' },
 };
 const FLAG_STYLE = { danger: { bg: '#FDF2F1', fg: '#7A1A14' }, warn: { bg: '#FFF6F0', fg: '#5B2E0B' }, info: { bg: '#F3F6FB', fg: '#1B3D6B' } };
-const FILTERS: [Filter, string][] = [['all', 'All'], ['toPay', 'To pay'], ['waiting', 'Waiting for manager'], ['sentBack', 'Sent back'], ['paid', 'Paid'], ['look', 'Need a look']];
+const FILTERS: [Filter, string][] = [['all', 'All'], ['toCheck', 'To check'], ['toPay', 'Approved for payment'], ['waiting', 'Waiting for manager'], ['sentBack', 'Sent back'], ['paid', 'Paid'], ['look', 'Need a look']];
 
 /** The finance team's view: every claim their staff sent for approval. Opened from the private finance link. */
 export default function FinanceScreen() {
   const { team, t } = useLocalSearchParams<{ team: string; t?: string }>();
   const { width } = useWindowDimensions();
   const wide = width >= 960;
-  const [data, setData] = useState<{ name: string; code: string; claims: FinanceClaim[] } | null>(null);
+  const [data, setData] = useState<{ name: string; code: string; claims: FinanceClaim[]; usage?: Usage } | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [sel, setSel] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export default function FinanceScreen() {
   const load = useCallback(() => {
     if (!team || !t) { setFailed(true); return; }
     financeList(team, t).then((r) => {
-      setData({ ...r.team, claims: r.claims }); setFailed(false);
+      setData({ ...r.team, claims: r.claims, usage: r.usage }); setFailed(false);
       // Keep the link on this device, so it can be found again from Your details.
       update((s) => ((s.financeLinks ?? []).some((l) => l.team === team) ? s : { ...s, financeLinks: [...(s.financeLinks ?? []), { team, t, name: r.team.name, code: r.team.code }] }));
     }, () => setFailed(true));
@@ -48,12 +48,17 @@ export default function FinanceScreen() {
   const rows = list.filter((f) => matches(f, filter));
   const picked = list.find((f) => f.id === sel) ?? (wide ? rows[0] : undefined);
   const count = (f: Filter) => list.filter((x) => matches(x, f)).length;
-  const patch = (id: string, p: Partial<FinanceClaim>) => setData({ ...data, claims: list.map((x) => (x.id === id ? { ...x, ...p } : x)) });
+  const patch = (id: string, p: Partial<FinanceClaim>) => {
+    const counted = p.financeApprovedAt && !list.find((x) => x.id === id)?.financeApprovedAt;
+    setData({ ...data, claims: list.map((x) => (x.id === id ? { ...x, ...p } : x)), usage: data.usage && counted ? { ...data.usage, used: data.usage.used + 1 } : data.usage });
+  };
+  const use = data.usage ? usageText(data.usage) : null;
 
   const listView = (
     <View style={{ flex: wide ? 1.6 : undefined, gap: 12, minWidth: 0 }}>
       <View style={st.tiles}>
-        <Tile label="Approved, ready to pay" value={gbp(tot.toPay.pence)} sub={plural(tot.toPay.count)} colour={colours.accent} />
+        <Tile label="To check" value={gbp(tot.toCheck.pence)} sub={plural(tot.toCheck.count)} colour="#1B4F8F" />
+        <Tile label="Approved for payment" value={gbp(tot.toPay.pence)} sub={plural(tot.toPay.count)} colour={colours.accent} />
         <Tile label="Waiting for a manager" value={gbp(tot.waiting.pence)} sub={plural(tot.waiting.count)} />
         <Tile label="Paid this month" value={gbp(tot.paid.pence)} sub={plural(tot.paid.count)} />
         <Tile label="VAT on receipts" value={gbp(tot.vatPence)} sub="Approved and paid claims" />
@@ -103,6 +108,12 @@ export default function FinanceScreen() {
             <Text style={st.h1}>{data.name}</Text>
             <Text style={st.muted}>Team code <Text style={st.strong}>{data.code}</Text> · staff enter it in Your details for claims · updates by itself</Text>
           </View>
+          {use ? (
+            <View style={[st.usage, use.tone !== 'ok' && { borderColor: '#D9A066', backgroundColor: '#FFF8F1' }]}>
+              <Text style={st.strong}>{use.text}</Text>
+              <Text style={st.small}>{use.sub}</Text>
+            </View>
+          ) : null}
           {financeExcel ? (
             <Pressable accessibilityRole="button" style={st.btn} onPress={() => downloadFinanceExcel(list, data.name)}><Text style={st.btnText}>Download approved claims (Excel)</Text></Pressable>
           ) : null}
@@ -132,24 +143,32 @@ function Detail({ f, team, t, wide, onBack, onChange, onToast }: {
   const c = f.claim, stage = stageOf(f);
   const [photos, setPhotos] = useState<string[]>([]);
   const [big, setBig] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<false | 'ask' | 'back'>(false);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (f.photoCount) financePhotos(team, t, f.id).then((r) => setPhotos(r.photos), () => undefined); }, [team, t, f.id, f.photoCount]);
   const photosFor = (i: number) => (c.photoLines ?? []).map((line, n) => (line === i ? photos[n] : null)).filter((x): x is string => !!x);
   const first = (c.claimant || 'them').split(' ').filter((w) => !/^(mr|mrs|ms|miss|dr|prof)\.?$/i.test(w))[0] || 'them';
   const owed = Math.max(0, c.totalPence - c.advancePence);
-  const tone = stage === 'toPay' || stage === 'paid' ? colours.accent : stage === 'sentBack' ? colours.danger : '#C98A00';
+  const tone = stage === 'toPay' || stage === 'paid' ? colours.accent : stage === 'toCheck' ? '#1B4F8F' : stage === 'sentBack' ? colours.danger : '#C98A00';
 
   async function pay() {
     setBusy(true);
-    try { const r = await financePaid(team, t, f.id); onChange({ paidAt: r.paidAt, events: [...f.events, { at: r.paidAt, text: 'Marked paid by finance' }] }); onToast(`${c.claimant || 'They'} will see it’s paid.`); }
+    try { const r = await financePaid(team, t, f.id); onChange({ paidAt: r.paidAt, financeApprovedAt: f.financeApprovedAt ?? r.paidAt, events: [...f.events, { at: r.paidAt, text: 'Marked paid by finance' }] }); onToast(`${c.claimant || 'They'} will see it’s paid.`); }
     catch { onToast('It couldn’t be saved just now. Try again.'); } finally { setBusy(false); }
   }
   async function ask() {
     setBusy(true);
-    try { const r = await financeAsk(team, t, f.id, q.trim()); onChange({ events: r.events }); setAsking(false); setQ(''); onToast(`Question sent to ${first}. It shows on their claim.`); }
-    catch { onToast('It couldn’t be sent just now. Try again.'); } finally { setBusy(false); }
+    try {
+      if (asking === 'back') { const r = await financeSendBack(team, t, f.id, q.trim()); onChange({ status: 'sentBack', note: `Finance: ${q.trim()}`, events: r.events }); onToast(`Sent back to ${first} with your note.`); }
+      else { const r = await financeAsk(team, t, f.id, q.trim()); onChange({ events: r.events }); onToast(`Question sent to ${first}. It shows on their claim.`); }
+      setAsking(false); setQ('');
+    } catch { onToast('It couldn’t be sent just now. Try again.'); } finally { setBusy(false); }
+  }
+  async function approve() {
+    setBusy(true);
+    try { const r = await financeApprove(team, t, f.id); onChange({ financeApprovedAt: r.financeApprovedAt, events: r.events }); onToast(`Approved for payment. ${first} will see it.`); }
+    catch { onToast('It couldn’t be saved just now. Try again.'); } finally { setBusy(false); }
   }
 
   return (
@@ -215,18 +234,24 @@ function Detail({ f, team, t, wide, onBack, onChange, onToast }: {
       </View>
       {asking ? (
         <View style={{ gap: 8 }}>
-          <TextInput value={q} onChangeText={setQ} multiline placeholder={`Your question for ${first}`} placeholderTextColor={colours.muted} style={st.input} accessibilityLabel="Question" />
+          <TextInput value={q} onChangeText={setQ} multiline placeholder={asking === 'back' ? `Why it’s going back to ${first} (they’ll see this)` : `Your question for ${first}`} placeholderTextColor={colours.muted} style={st.input} accessibilityLabel={asking === 'back' ? 'Reason for sending back' : 'Question'} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable accessibilityRole="button" disabled={busy || !q.trim()} style={[st.btn, st.btnMain, (busy || !q.trim()) && { opacity: 0.5 }]} onPress={ask}><Text style={[st.btnText, { color: 'white' }]}>Send question</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={busy || !q.trim()} style={[st.btn, st.btnMain, (busy || !q.trim()) && { opacity: 0.5 }]} onPress={ask}><Text style={[st.btnText, { color: 'white' }]}>{asking === 'back' ? 'Send back' : 'Send question'}</Text></Pressable>
             <Pressable accessibilityRole="button" style={st.btn} onPress={() => setAsking(false)}><Text style={st.btnText}>Cancel</Text></Pressable>
           </View>
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {stage === 'toCheck' && !asking ? (
+          <>
+            <Pressable accessibilityRole="button" disabled={busy} style={[st.btn, st.btnMain]} onPress={approve}><Text style={[st.btnText, { color: 'white' }]}>{busy ? 'Saving…' : 'Approve for payment'}</Text></Pressable>
+            <Pressable accessibilityRole="button" style={st.btn} onPress={() => setAsking('back')}><Text style={st.btnText}>Send back</Text></Pressable>
+          </>
+        ) : null}
         {stage === 'toPay' ? (
           <Pressable accessibilityRole="button" disabled={busy} style={[st.btn, st.btnMain]} onPress={pay}><Text style={[st.btnText, { color: 'white' }]}>{busy ? 'Saving…' : 'Mark paid'}</Text></Pressable>
         ) : null}
-        {!asking && stage !== 'replaced' ? <Pressable accessibilityRole="button" style={st.btn} onPress={() => setAsking(true)}><Text style={st.btnText}>Ask {first} a question</Text></Pressable> : null}
+        {!asking && stage !== 'replaced' ? <Pressable accessibilityRole="button" style={st.btn} onPress={() => setAsking('ask')}><Text style={st.btnText}>Ask {first} a question</Text></Pressable> : null}
       </View>
       <Modal visible={!!big} transparent animationType="fade" onRequestClose={() => setBig(null)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close photo" onPress={() => setBig(null)} style={st.overlay}>
@@ -261,7 +286,7 @@ const st = StyleSheet.create({
   amount: { fontSize: 15, fontWeight: '700', color: colours.text, minWidth: 80, textAlign: 'right' },
   link: { fontSize: 14, fontWeight: '600', color: colours.accent },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexGrow: 1, flexBasis: 128, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: colours.line, padding: 14, gap: 4 },
+  tile: { flexGrow: 1, flexBasis: 112, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: colours.line, padding: 14, gap: 4 },
   tileNum: { fontSize: 22, fontWeight: '700', color: colours.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: '#D9D6CF', backgroundColor: 'white', paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
@@ -282,6 +307,7 @@ const st = StyleSheet.create({
   btn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: '#D9D6CF', backgroundColor: 'white', justifyContent: 'center' },
   btnMain: { backgroundColor: colours.accent, borderColor: colours.accent },
   btnText: { fontSize: 14, fontWeight: '600', color: colours.text },
+  usage: { borderWidth: 1, borderColor: colours.line, backgroundColor: 'white', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, gap: 2 },
   toast: { backgroundColor: colours.text, borderRadius: 10, padding: 12 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 16, gap: 12 },
   bigPhoto: { width: '100%', height: '85%' },
