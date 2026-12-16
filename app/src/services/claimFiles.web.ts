@@ -9,6 +9,7 @@ import { format, money } from '@/domain/money';
 import { dayKey } from '@/domain/month';
 import { ClaimForm } from '@/domain/types';
 import { Claim, claimEmail, claimVat, claimVatTotal } from '@/domain/work';
+import { approvalStamp } from '@/domain/approvalRecord';
 import { getPhotos, savePhotos } from './photos';
 
 export const fullExports = true;
@@ -118,7 +119,23 @@ export async function claimPdfBytes(c: Claim, claimant: string): Promise<Uint8Ar
   if (claimVatTotal(c)) { text('of which VAT (from the receipts)', M, 10, font, grey); right(gbp(claimVatTotal(c)), cols.amt, 10); y -= 16; }
   if (c.personalPence) { y -= 6; for (const s of wrap(`Personal items on these receipts (${gbp(c.personalPence)}) were paid personally and are not claimed.`, font, 9, W - 2 * M)) { text(s, M, 9, font, grey); y -= 12; } }
   const missing = c.lines.filter((l) => !(photos[l.expense.id] ?? []).length).length;
-  if (missing) { y -= 6; text(`${missing} ${missing === 1 ? 'purchase has' : 'purchases have'} no receipt photo (for example a card tap).`, M, 9, font, grey); }
+  if (missing) { y -= 6; text(`${missing} ${missing === 1 ? 'purchase has' : 'purchases have'} no receipt photo (for example a card tap).`, M, 9, font, grey); y -= 12; }
+
+  // The approval record: who approved it, when, and whether anything changed afterwards.
+  const stamp = approvalStamp(c);
+  if (stamp) {
+    const green = rgb(0.12, 0.44, 0.36), red = rgb(0.7, 0.15, 0.12);
+    const body = stamp.lines.flatMap((s) => wrap(s, font, 10, W - 2 * M - 24));
+    const warn = stamp.changed ? wrap(stamp.changed, bold, 10, W - 2 * M - 24) : [];
+    const h = 30 + body.length * 14 + (warn.length ? warn.length * 14 + 6 : 0);
+    if (y - h < M) newPage();
+    y -= 14;
+    page.drawRectangle({ x: M, y: y - h + 12, width: W - 2 * M, height: h, borderColor: stamp.changed ? red : green, borderWidth: 1.2 });
+    y -= 4;
+    text('APPROVAL RECORD', M + 12, 8.5, bold, stamp.changed ? red : green); y -= 16;
+    for (const s of body) { text(s, M + 12, 10); y -= 14; }
+    if (warn.length) { y -= 4; for (const s of warn) { page.drawText(pdfText(s), { x: M + 12, y, size: 10, font: bold, color: red }); y -= 14; } }
+  }
 
   for (const l of c.lines) {
     const list = photos[l.expense.id] ?? [];
@@ -143,6 +160,13 @@ export async function downloadPdf(c: Claim, claimant: string): Promise<boolean> 
   return true;
 }
 
+/** The approval record under the total, and a red line if the claim changed after approval. */
+function stampRows(c: Claim): Row[] {
+  const s = approvalStamp(c);
+  if (!s) return [];
+  return [[], [{ value: 'Approval record', fontWeight: 'bold' }], ...s.lines.map((l) => [l]), ...(s.changed ? [[{ value: s.changed, fontWeight: 'bold', color: '#B3261E' }]] : [])] as Row[];
+}
+
 function excelRows(c: Claim, rows: ClaimRow[]): Row[] {
   const pounds = (p: number) => ({ value: p / 100, type: Number, format: '£#,##0.00' });
   const head = ['Date', 'Shop', 'Category', 'What', 'Claimed', 'VAT in claimed', 'Receipt total', 'Paid personally', 'Receipt photo'];
@@ -158,6 +182,7 @@ function excelRows(c: Claim, rows: ClaimRow[]): Row[] {
       r.photos.length ? r.photos.map((p) => `${p}.jpg`).join('; ') : 'No photo',
     ]),
     [null, null, null, { value: 'Total to pay back', fontWeight: 'bold' }, { ...pounds(c.totalPence), fontWeight: 'bold' }, claimVatTotal(c) ? pounds(claimVatTotal(c)) : null],
+    ...stampRows(c),
   ] as Row[];
 }
 

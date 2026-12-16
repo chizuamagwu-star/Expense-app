@@ -5,6 +5,7 @@ import { NEW_HOME } from '@/domain/move';
 import { format, money } from '@/domain/money';
 import { setClaimMeta } from '@/domain/claimSections';
 import { claimsList, markSent } from '@/domain/work';
+import { claimFingerprint } from '@/domain/approvalRecord';
 import { Button, Card, Field, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { sendForApproval, withdrawApproval } from '@/services/approvals';
@@ -39,7 +40,7 @@ export default function SendApprovalScreen() {
       const site = Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : NEW_HOME;
       const push = await address;
       const r = await sendForApproval(c, state.profile, site, push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null);
-      update((s) => markSent(setClaimMeta(s, c.key, { approval: { id: r.id, ownerToken: r.ownerToken, approverEmail: email.trim() || undefined, sentAt: new Date().toISOString(), status: 'waiting' } }), c.key, new Date()));
+      update((s) => markSent(setClaimMeta(s, c.key, { approval: { id: r.id, ownerToken: r.ownerToken, approverEmail: email.trim() || undefined, sentAt: new Date().toISOString(), status: 'waiting', fingerprint: claimFingerprint(c), sentTotalPence: c.totalPence } }), c.key, new Date()));
       setLink(r.link);
     } catch {
       setErr('It couldn’t be sent just now. Check you’re online and try again.');

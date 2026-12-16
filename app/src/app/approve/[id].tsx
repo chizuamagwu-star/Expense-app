@@ -6,6 +6,8 @@ import { format, money } from '@/domain/money';
 import { Button, Card, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { ApprovalView, decideApproval, viewApproval } from '@/services/approvals';
+import { isOwnApproval } from '@/domain/approvalRecord';
+import { useAppState } from '@/state/store';
 
 const gbp = (p: number) => format(money(p));
 const niceDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -19,6 +21,7 @@ export default function ApproveScreen() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [big, setBig] = useState<string | null>(null);
+  const own = isOwnApproval(useAppState().claims, id ?? '');
   useEffect(() => { if (id && t) viewApproval(id, t).then(setView, () => setFailed(true)); }, [id, t]);
 
   async function decide(d: 'approved' | 'sentBack') {
@@ -74,7 +77,13 @@ export default function ApproveScreen() {
         </Pressable>
       </Modal>
 
-      {view.status === 'waiting' ? (
+      {view.status === 'waiting' && own ? (
+        <Card style={{ gap: 6, borderColor: colours.amber }}>
+          <Title>This is your own claim</Title>
+          <Muted>You made this link on this phone, so you can’t approve it here. Send the link to whoever approves your claims.</Muted>
+        </Card>
+      ) : null}
+      {view.status === 'waiting' && !own ? (
         <Card style={{ gap: 8 }}>
           <Title>Your answer</Title>
           <TextInput placeholder="Your name" value={name} onChangeText={setName} style={st.input} placeholderTextColor={colours.muted} accessibilityLabel="Your name" />

@@ -105,7 +105,13 @@ export type ClaimMeta = {
   /** What it was for, as the form's "Purpose of claim". Defaults to the claim's name. */
   purpose?: string;
   /** Approve by link: where it is on the server, and what the approver said. */
-  approval?: { id: string; ownerToken: string; approverEmail?: string; sentAt: string; status: 'waiting' | 'approved' | 'sentBack'; note?: string; decidedAt?: string };
+  approval?: {
+    id: string; ownerToken: string; approverEmail?: string; sentAt: string; status: 'waiting' | 'approved' | 'sentBack'; note?: string; decidedAt?: string;
+    /** The name the approver typed when answering. */
+    approverName?: string;
+    /** What was sent: a fingerprint of the claim and its total, to spot changes made afterwards. */
+    fingerprint?: string; sentTotalPence?: number;
+  };
 };
 
 /** Learned from the user's corrections. Always beats automatic guesses. */

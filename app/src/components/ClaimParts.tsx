@@ -8,6 +8,7 @@ import { dayKey, dayTitle } from '@/domain/month';
 import { AppState } from '@/domain/types';
 import { Claim, ClaimLine } from '@/domain/work';
 import { approvalText } from '@/domain/approval';
+import { changeLine } from '@/domain/approvalRecord';
 import { approvalStatus } from '@/services/approvals';
 import { Card, Muted } from '@/components/ui';
 import { colours } from '@/components/theme';
@@ -169,6 +170,8 @@ const st = StyleSheet.create({
   resLabel: { fontSize: 16, fontWeight: '700' },
   resNum: { fontSize: 26, fontWeight: '800' },
   addAdv: { backgroundColor: 'white', borderWidth: 1, borderStyle: 'dashed', borderColor: WORK_BLUE, justifyContent: 'center', gap: 2 },
+  changed: { backgroundColor: colours.dangerSoft, borderRadius: 10, padding: 10, gap: 2 },
+  changedTitle: { fontSize: 14, fontWeight: '700', color: colours.danger },
   sum: { fontSize: 13, color: colours.muted, textAlign: 'right', marginTop: -4 },
   head: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6 },
   headText: { fontSize: 13, fontWeight: '700', color: colours.muted, letterSpacing: 0.3 },
@@ -187,8 +190,8 @@ export function ApprovalCard({ c }: { c: Claim }) {
   const [checking, setChecking] = useState(false);
   const apply = useCallback((r: Awaited<ReturnType<typeof approvalStatus>>) => {
     if (!a) return;
-    if (r.status !== a.status || (r.note ?? undefined) !== a.note) {
-      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined } }));
+    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName) {
+      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined } }));
     }
   }, [a, c.key]);
   const check = () => {
@@ -199,14 +202,21 @@ export function ApprovalCard({ c }: { c: Claim }) {
   // Look for an answer when the claim opens (offline or expired: keep what we know).
   useEffect(() => { if (a?.status === 'waiting') approvalStatus(a.id, a.ownerToken).then(apply, () => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
+  const changed = changeLine(c);
   const tone = a.status === 'approved' ? colours.accent : a.status === 'sentBack' ? colours.danger : colours.amber;
   return (
     <Card style={{ gap: 6, borderColor: tone }}>
       <Text style={[st.name, { color: tone }]}>{approvalText(a)}</Text>
       <Muted>Sent {new Date(a.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{a.decidedAt ? ` · answered ${new Date(a.decidedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}</Muted>
+      {changed && a.status !== 'sentBack' ? (
+        <View style={st.changed}>
+          <Text style={st.changedTitle}>{changed}</Text>
+          <Muted>{a.status === 'approved' ? 'Your exports say so, so finance will see it. Send it again so they can approve the change.' : 'They’ll see the claim as it was. Send a new link so they see the change.'}</Muted>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 18 }}>
         {a.status === 'waiting' ? <Text style={st.link} onPress={check}>{checking ? 'Checking…' : 'Check for an answer'}</Text> : null}
-        <Text style={st.link} onPress={() => router.push({ pathname: '/send-approval', params: { key: c.key } })}>{a.status === 'sentBack' ? 'Fix it and send again' : 'Send the link again'}</Text>
+        <Text style={st.link} onPress={() => router.push({ pathname: '/send-approval', params: { key: c.key } })}>{a.status === 'sentBack' ? 'Fix it and send again' : changed ? 'Send it to approve again' : 'Send the link again'}</Text>
       </View>
     </Card>
   );

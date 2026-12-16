@@ -2,6 +2,7 @@
 // website writes them into Imperial's own Excel file (services/e1File). Long claims go over several forms.
 import { merchantName } from './breakdown';
 import { expenseTypeOf, foreignLabel, formDay, guessMode } from './claimSections';
+import { approvalStamp } from './approvalRecord';
 import { Profile } from './types';
 import { Claim, ClaimLine } from './work';
 
@@ -88,6 +89,13 @@ export function e1Pages(c: Claim, profile: Profile): E1Page[] {
       cells[`J${r}`] = c.meta.project ?? '';
     }
     if (p === 0 && c.meta.advancePence) cells.J52 = pounds(c.meta.advancePence);
+    // The authoriser's box: name, date, and the approval record in place of a stamp.
+    const stamp = approvalStamp(c);
+    if (stamp) {
+      cells.D62 = stamp.name;
+      cells.F61 = formDay(stamp.date);
+      cells.C63 = [stamp.lines[0], stamp.changed].filter(Boolean).join('. ');
+    }
     pages.push(cells);
   }
   return pages;

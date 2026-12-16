@@ -50,8 +50,8 @@ export const sectionLabel = (s: ClaimSection) => SECTIONS.find((x) => x.key === 
 
 export type ApprovalStatus = 'waiting' | 'approved' | 'sentBack';
 /** The claim's approval line, for the claim page. */
-export function approvalText(a: { status: ApprovalStatus; approverEmail?: string; note?: string }): string {
-  if (a.status === 'approved') return '✓ Approved';
-  if (a.status === 'sentBack') return `Sent back${a.note ? `: “${a.note}”` : ''}`;
+export function approvalText(a: { status: ApprovalStatus; approverEmail?: string; approverName?: string; note?: string }): string {
+  if (a.status === 'approved') return `✓ Approved${a.approverName ? ` by ${a.approverName}` : ''}`;
+  if (a.status === 'sentBack') return `Sent back${a.approverName ? ` by ${a.approverName}` : ''}${a.note ? `: “${a.note}”` : ''}`;
   return `Waiting for approval${a.approverEmail ? ` from ${a.approverEmail}` : ''}`;
 }
