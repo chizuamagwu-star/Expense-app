@@ -34,6 +34,8 @@ export default function RootLayout() {
         <Stack.Screen name="approve/[id]" options={{ title: 'Expense claim to approve' }} />
         <Stack.Screen name="move" options={{ title: 'Bring your spending' }} />
         <Stack.Screen name="claim-form" options={{ title: 'Their claim form' }} />
+        <Stack.Screen name="finance-setup" options={{ title: 'Finance view' }} />
+        <Stack.Screen name="finance/[team]" options={{ title: 'Finance' }} />
       </Stack>
     </ShopSheetProvider>
   );

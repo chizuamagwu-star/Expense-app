@@ -5,7 +5,7 @@ import { NEW_HOME } from '@/domain/move';
 import { format, money } from '@/domain/money';
 import { setClaimMeta } from '@/domain/claimSections';
 import { claimsList, markSent } from '@/domain/work';
-import { claimFingerprint } from '@/domain/approvalRecord';
+import { approverLabel, changedSinceSent, claimFingerprint } from '@/domain/approvalRecord';
 import { duplicateWarnings } from '@/domain/duplicates';
 import { Button, Card, Field, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
@@ -25,6 +25,7 @@ export default function SendApprovalScreen() {
   const [copied, setCopied] = useState(false);
   const [tell, setTell] = useState(true);
   const [support] = useState(approvalNoticeSupport);
+  const team = state.profile.claimant?.teamCode ? state.profile.claimant.teamName || 'your finance team' : null;
   if (!c) return <Screen><Muted>This claim has nothing on it any more.</Muted></Screen>;
   const who = state.profile.claimant?.fullName || state.profile.name || '';
   const subject = `Expense claim to approve: ${c.name}, ${format(money(c.totalPence))}`;
@@ -40,7 +41,11 @@ export default function SendApprovalScreen() {
       if (old) void withdrawApproval(old.id, old.ownerToken).catch(() => undefined);
       const site = Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : NEW_HOME;
       const push = await address;
-      const r = await sendForApproval(c, state.profile, site, push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null, duplicateWarnings(c, claimsList(state, new Date())));
+      const previous = old?.status === 'approved' && old.decidedAt && changedSinceSent(c) ? { approvedBy: approverLabel(old), approvedAt: old.decidedAt, totalPence: old.sentTotalPence ?? c.totalPence } : null;
+      const r = await sendForApproval(c, state.profile, site, {
+        notify: push ? { ...push, url: `/claim/${encodeURIComponent(c.key)}` } : null, warnings: duplicateWarnings(c, claimsList(state, new Date())),
+        teamCode: state.profile.claimant?.teamCode, approverEmail: email.trim() || undefined, previous,
+      });
       update((s) => markSent(setClaimMeta(s, c.key, { approval: { id: r.id, ownerToken: r.ownerToken, approverEmail: email.trim() || undefined, sentAt: new Date().toISOString(), status: 'waiting', fingerprint: claimFingerprint(c), sentTotalPence: c.totalPence } }), c.key, new Date()));
       setLink(r.link);
     } catch {
@@ -66,7 +71,11 @@ export default function SendApprovalScreen() {
           <Card style={{ gap: 6 }}>
             <Title>{c.name} · {format(money(c.totalPence))}</Title>
             <Muted>Your approver gets a private link to this claim: your work items, the receipt photos, the totals and budget codes. Your personal items are only counted, and your bank details, address and date of birth are never sent.</Muted>
-            <Muted>It’s kept on the app’s server (in the EU) and deleted 30 days after they answer, or after 45 days if they don’t.</Muted>
+            {team ? (
+              <Muted>It also goes to {team}’s finance view, where it’s kept for 6 years (what HMRC asks for) so finance can check and pay it. It’s kept on the app’s server, in the EU.</Muted>
+            ) : (
+              <Muted>It’s kept on the app’s server (in the EU) and deleted 30 days after they answer, or after 45 days if they don’t.</Muted>
+            )}
           </Card>
           <Field label="Approver’s email (optional)" placeholder="e.g. manager@imperial.ac.uk" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
           {support !== 'no' ? (

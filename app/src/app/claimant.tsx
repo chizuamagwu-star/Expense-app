@@ -1,19 +1,32 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Claimant } from '@/domain/types';
 import { Button, Card, Field, Label, Muted, Screen } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { DobPicker } from '@/components/DobPicker';
 import { update, useAppState } from '@/state/store';
+import { checkTeam } from '@/services/approvals';
 
 /** Your details for claim forms. Asked once; the student/visitor part only if that's you. */
 export default function ClaimantScreen() {
   const { profile } = useAppState();
   const [c, setC] = useState<Claimant>({ fullName: profile.claimant?.fullName ?? profile.name ?? '', ...profile.claimant });
   const set = (k: keyof Claimant) => (v: string) => setC({ ...c, [k]: v });
+  const code = (c.teamCode ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const [team, setTeam] = useState<{ code: string; name: string | null } | null>(c.teamCode && c.teamName ? { code, name: c.teamName } : null);
+  // Look the code up as soon as it's 6 characters, and show the team's name so you know it's right.
+  useEffect(() => {
+    if (code.length !== 6 || team?.code === code) return;
+    let live = true;
+    checkTeam(code).then((r) => { if (live) setTeam({ code, name: r.name }); }, () => { if (live) setTeam({ code, name: null }); });
+    return () => { live = false; };
+  }, [code, team?.code]);
+  const teamName = team?.code === code ? team.name : null;
   function save() {
     const tidy = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as Claimant;
+    tidy.teamCode = code.length === 6 && teamName ? code : undefined;
+    tidy.teamName = tidy.teamCode ? teamName ?? undefined : undefined;
     update((s) => ({ ...s, profile: { ...s.profile, claimant: tidy, name: tidy.fullName || s.profile.name } }));
     router.back();
   }
@@ -44,9 +57,19 @@ export default function ClaimantScreen() {
           <Muted>Bank details only go into forms you make on this phone. They’re never sent to the app’s server, even when you send a claim for approval.</Muted>
         </>
       ) : null}
+      <Label>Finance team</Label>
+      <Field label="Finance team code (if you were given one)" placeholder="e.g. K7P4QX" value={c.teamCode ?? ''} onChangeText={set('teamCode')} autoCapitalize="characters" maxLength={8} />
+      {code.length === 6 && team?.code === code ? (
+        <Text style={[st.team, { color: teamName ? colours.accent : colours.danger }]}>{teamName ? `✓ ${teamName}. Claims you send for approval also go to their finance view.` : 'No finance team has that code. Check it with them.'}</Text>
+      ) : null}
       <Button title="Save" onPress={save} />
+      <Text style={st.link} onPress={() => router.push('/finance-setup')}>Work in finance? Set up a finance view ›</Text>
     </Screen>
   );
 }
 
-const st = StyleSheet.create({ t: { fontSize: 15, fontWeight: '600', color: colours.text } });
+const st = StyleSheet.create({
+  t: { fontSize: 15, fontWeight: '600', color: colours.text },
+  team: { fontSize: 14, fontWeight: '600' },
+  link: { fontSize: 14, fontWeight: '600', color: colours.accent, textAlign: 'center', paddingVertical: 8 },
+});

@@ -90,6 +90,9 @@ export type Claimant = {
   bankBranch?: string;
   sortCode?: string;
   accountNumber?: string;
+  /** A finance team's code: claims sent for approval also go to that team's finance view. */
+  teamCode?: string;
+  teamName?: string;
 };
 
 /** Per-claim details: advance, budget codes, abroad. Kept in AppState.claims by claim key. */
@@ -111,6 +114,8 @@ export type ClaimMeta = {
     approverName?: string;
     /** What was sent: a fingerprint of the claim and its total, to spot changes made afterwards. */
     fingerprint?: string; sentTotalPence?: number;
+    /** The finance team's latest question, if they asked one. */
+    financeQuestion?: string;
   };
 };
 
@@ -205,6 +210,8 @@ export type AppState = {
   addTo: string | null;
   /** Claim forms from schools or companies (fillable PDFs), with which box gets what. The PDF itself is kept on the device. */
   claimForms: ClaimForm[];
+  /** Finance views this person set up or opened here, so they can find them again. The token stays on this device. */
+  financeLinks?: { team: string; t: string; name: string; code: string }[];
 };
 
 export type ClaimForm = { id: string; name: string; fields: Record<string, FormSource> };

@@ -6,7 +6,7 @@ import { foreignLabel, guessMode, SECTIONS, setClaimMeta, TRAVEL_MODES } from '@
 import { format, money } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { AppState } from '@/domain/types';
-import { Claim, ClaimLine } from '@/domain/work';
+import { Claim, ClaimLine, markPaid } from '@/domain/work';
 import { approvalText } from '@/domain/approval';
 import { changeLine } from '@/domain/approvalRecord';
 import { approvalStatus } from '@/services/approvals';
@@ -170,6 +170,8 @@ const st = StyleSheet.create({
   resLabel: { fontSize: 16, fontWeight: '700' },
   resNum: { fontSize: 26, fontWeight: '800' },
   addAdv: { backgroundColor: 'white', borderWidth: 1, borderStyle: 'dashed', borderColor: WORK_BLUE, justifyContent: 'center', gap: 2 },
+  question: { backgroundColor: '#EEF4FC', borderRadius: 10, padding: 10, gap: 2 },
+  questionTitle: { fontSize: 14, fontWeight: '700', color: '#1B4F8F' },
   changed: { backgroundColor: colours.dangerSoft, borderRadius: 10, padding: 10, gap: 2 },
   changedTitle: { fontSize: 14, fontWeight: '700', color: colours.danger },
   sum: { fontSize: 13, color: colours.muted, textAlign: 'right', marginTop: -4 },
@@ -189,18 +191,21 @@ export function ApprovalCard({ c }: { c: Claim }) {
   const a = c.meta.approval;
   const [checking, setChecking] = useState(false);
   const apply = useCallback((r: Awaited<ReturnType<typeof approvalStatus>>) => {
-    if (!a) return;
-    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName) {
-      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined } }));
+    if (!a || r.status === 'withdrawn') return;
+    const q = r.financeQuestion ?? undefined;
+    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName || q !== a.financeQuestion) {
+      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status as typeof a.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined, financeQuestion: q } }));
     }
-  }, [a, c.key]);
+    // Finance marked it paid: the claim moves to Paid back.
+    if (r.paidAt && !c.paidAt) update((s) => markPaid(s, c.key, true, new Date(r.paidAt!)));
+  }, [a, c.key, c.paidAt]);
   const check = () => {
     if (!a) return;
     setChecking(true);
     approvalStatus(a.id, a.ownerToken).then(apply, () => undefined).finally(() => setChecking(false));
   };
-  // Look for an answer when the claim opens (offline or expired: keep what we know).
-  useEffect(() => { if (a?.status === 'waiting') approvalStatus(a.id, a.ownerToken).then(apply, () => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Look for an answer (and, for a finance team, a question or payment) when the claim opens. Offline: keep what we know.
+  useEffect(() => { if (a && (a.status === 'waiting' || (a.status === 'approved' && !c.paidAt))) approvalStatus(a.id, a.ownerToken).then(apply, () => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
   const changed = changeLine(c);
   const tone = a.status === 'approved' ? colours.accent : a.status === 'sentBack' ? colours.danger : colours.amber;
@@ -208,6 +213,13 @@ export function ApprovalCard({ c }: { c: Claim }) {
     <Card style={{ gap: 6, borderColor: tone }}>
       <Text style={[st.name, { color: tone }]}>{approvalText(a)}</Text>
       <Muted>Sent {new Date(a.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{a.decidedAt ? ` · answered ${new Date(a.decidedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}</Muted>
+      {a.financeQuestion ? (
+        <View style={st.question}>
+          <Text style={st.questionTitle}>Finance asked</Text>
+          <Text style={st.body}>“{a.financeQuestion}”</Text>
+          <Muted>Reply to them by email or in person; the app doesn’t send replies yet.</Muted>
+        </View>
+      ) : null}
       {changed && a.status !== 'sentBack' ? (
         <View style={st.changed}>
           <Text style={st.changedTitle}>{changed}</Text>

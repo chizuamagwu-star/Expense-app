@@ -16,6 +16,10 @@ export type ApprovalClaim = {
   version: 1; name: string; purpose: string; payer: string | null; claimant: string; staffId: string | null;
   from: string; to: string; dated: boolean; lines: ApprovalLine[]; totalPence: number; vatPence: number;
   advancePence: number; owedPence: number; handBackPence: number; costCentre: string | null; project: string | null; abroad: boolean; sentAt: string;
+  /** Where the approval link was meant to go (the claimant typed it), for the approval record. */
+  approverEmail?: string | null;
+  /** Sent again after a change: what was approved before. */
+  previous?: { approvedBy: string; approvedAt: string; totalPence: number } | null;
   /** Filled in by the server: which line each photo belongs to. */
   photoLines?: number[];
 };
@@ -31,7 +35,7 @@ function detail(c: Claim['lines'][number]): string | null {
   return null;
 }
 
-export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>, now: Date, warnings: Record<string, string> = {}): ApprovalClaim {
+export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>, now: Date, warnings: Record<string, string> = {}, extra: Pick<ApprovalClaim, 'approverEmail' | 'previous'> = {}): ApprovalClaim {
   return {
     version: 1, name: c.name, purpose: c.meta.purpose || c.name, payer: c.payer,
     claimant: profile.claimant?.fullName || profile.name || '', staffId: profile.claimant?.staffId || null,
@@ -45,6 +49,7 @@ export function approvalClaim(c: Claim, profile: Profile, photoIds: Set<string>,
     })),
     totalPence: c.totalPence, vatPence: claimVatTotal(c), advancePence: c.meta.advancePence ?? 0, owedPence: c.owedPence, handBackPence: c.handBackPence,
     costCentre: c.meta.costCentre || null, project: c.meta.project || null, abroad: !!c.meta.abroad, sentAt: now.toISOString(),
+    approverEmail: extra.approverEmail || null, previous: extra.previous ?? null,
   };
 }
 
