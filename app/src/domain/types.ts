@@ -205,6 +205,10 @@ export type AppState = {
   trips: Trip[];
   /** When each claim was sent and paid back, by claim key ("trip:<id>" or "month:2026-12"). */
   claims: Record<string, ClaimMeta>;
+  /** Claims this phone's owner approved or sent back as an approver (domain/approvalLog), newest first. */
+  approvalsHandled?: import('./approvalLog').Handled[];
+  /** The name they last approved as, filled in next time. */
+  approverName?: string;
   /** Pence a mile each payer pays for driving, if less than HMRC's rate (key: payer name, lower case). */
   mileageRates?: Record<string, number>;
   /** Budget codes used last time, offered on the next claim. */

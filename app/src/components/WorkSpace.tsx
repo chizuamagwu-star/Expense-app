@@ -42,6 +42,11 @@ export function WorkSpace() {
           <ClaimRows list={claims} editing={editing} />
         </>
       ) : null}
+      {state.approvalsHandled?.length ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/approvals-handled')}>
+          <Text style={st.edit}>Approvals I’ve handled ({state.approvalsHandled.length}) ›</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

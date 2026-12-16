@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { colours } from '@/components/theme';
 import { syncSharedPrices, syncSharedTotals } from '@/services/sharedServer';
+import { syncApprovals } from '@/services/approvals';
 import { useReminderSync } from '@/components/Reminder';
 import { ShopSheetProvider } from '@/components/ShopSheet';
 import { MoveNotice } from '@/components/MoveNotice';
@@ -10,6 +11,8 @@ import { MoveNotice } from '@/components/MoveNotice';
 export default function RootLayout() {
   // Share rounded monthly totals and recent item prices (if sharing is on) each time the app opens.
   useEffect(() => { void syncSharedTotals().then(() => syncSharedPrices()); }, []);
+  // Keep approval answers on this phone before the server deletes them.
+  useEffect(() => { void syncApprovals(); }, []);
   useReminderSync();
   return (
     <ShopSheetProvider>
@@ -28,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="insights/shop" options={{ title: '' }} />
         <Stack.Screen name="work" options={{ title: 'Work claims' }} />
         <Stack.Screen name="claim/[key]" options={{ title: 'Claim' }} />
+        <Stack.Screen name="approvals-handled" options={{ title: 'Approvals I’ve handled' }} />
         <Stack.Screen name="mileage" options={{ presentation: 'modal', title: 'I drove' }} />
         <Stack.Screen name="claimant" options={{ title: 'Your details for claims' }} />
         <Stack.Screen name="send-approval" options={{ presentation: 'modal', title: 'Send for approval' }} />

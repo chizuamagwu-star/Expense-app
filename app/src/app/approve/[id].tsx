@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApprovalLine, sectionLabel } from '@/domain/approval';
@@ -7,7 +7,8 @@ import { Button, Card, Muted, Screen, Title } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { ApprovalView, decideApproval, viewApproval } from '@/services/approvals';
 import { isOwnApproval } from '@/domain/approvalRecord';
-import { useAppState } from '@/state/store';
+import { getState, update, useAppState } from '@/state/store';
+import { handledFrom, recordHandled } from '@/domain/approvalLog';
 
 const gbp = (p: number) => format(money(p));
 const niceDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -17,7 +18,7 @@ export default function ApproveScreen() {
   const { id, t } = useLocalSearchParams<{ id: string; t?: string }>();
   const [view, setView] = useState<ApprovalView | null>(null);
   const [failed, setFailed] = useState(false);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => getState().approverName ?? '');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [big, setBig] = useState<string | null>(null);
@@ -27,7 +28,13 @@ export default function ApproveScreen() {
   async function decide(d: 'approved' | 'sentBack') {
     if (!id || !t || !view) return;
     setBusy(true);
-    try { const r = await decideApproval(id, t, d, note.trim(), name.trim()); setView({ ...view, status: r.status, note: note.trim() || null, approverName: name.trim() || null, decidedAt: new Date().toISOString() }); }
+    try {
+      const r = await decideApproval(id, t, d, note.trim(), name.trim());
+      const at = new Date();
+      setView({ ...view, status: r.status, note: note.trim() || null, approverName: name.trim() || null, decidedAt: at.toISOString() });
+      // Kept on this phone for the approver's own record, long after the server deletes the claim.
+      update((s) => recordHandled(s, handledFrom(id, view.claim, r.status, note.trim(), name.trim(), at)));
+    }
     catch { setFailed(true); } finally { setBusy(false); }
   }
 
@@ -55,7 +62,8 @@ export default function ApproveScreen() {
         <Card style={{ gap: 4, borderColor: view.status === 'approved' ? colours.accent : colours.danger }}>
           <Title>{view.status === 'approved' ? '✓ Approved' : 'Sent back'}</Title>
           <Muted>{view.approverName ? `By ${view.approverName}` : ''}{view.decidedAt ? ` on ${new Date(view.decidedAt).toLocaleDateString('en-GB')}` : ''}{view.note ? `: “${view.note}”` : ''}</Muted>
-          <Muted>{c.claimant || 'They'} can see this on their claim now.</Muted>
+          <Muted>{c.claimant || 'They'} can see this on their claim now. A copy is kept on this phone.</Muted>
+          <Text style={st.link} onPress={() => router.push('/approvals-handled')}>Approvals I’ve handled ›</Text>
         </Card>
       ) : null}
 
@@ -126,6 +134,7 @@ function Line({ l, photos, first, onPhoto }: { l: ApprovalLine; photos: string[]
 
 const st = StyleSheet.create({
   warning: { fontSize: 13, fontWeight: '600', color: colours.danger },
+  link: { fontSize: 14, fontWeight: '600', color: colours.accent, paddingTop: 4 },
   total: { fontSize: 32, fontWeight: '700', color: colours.text },
   head: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6 },
   headText: { fontSize: 13, fontWeight: '700', color: colours.muted, letterSpacing: 0.3 },

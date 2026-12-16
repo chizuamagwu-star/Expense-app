@@ -6,10 +6,11 @@ import { foreignLabel, guessMode, SECTIONS, setClaimMeta, TRAVEL_MODES } from '@
 import { format, money } from '@/domain/money';
 import { dayKey, dayTitle } from '@/domain/month';
 import { AppState } from '@/domain/types';
-import { Claim, ClaimLine, markPaid } from '@/domain/work';
+import { Claim, ClaimLine } from '@/domain/work';
 import { approvalText } from '@/domain/approval';
 import { changeLine } from '@/domain/approvalRecord';
 import { approvalStatus } from '@/services/approvals';
+import { applyStatus, ServerStatus } from '@/domain/approvalLog';
 import { Card, Muted } from '@/components/ui';
 import { colours } from '@/components/theme';
 import { WORK_BLUE } from '@/components/SideSwitch';
@@ -190,15 +191,7 @@ const st = StyleSheet.create({
 export function ApprovalCard({ c }: { c: Claim }) {
   const a = c.meta.approval;
   const [checking, setChecking] = useState(false);
-  const apply = useCallback((r: Awaited<ReturnType<typeof approvalStatus>>) => {
-    if (!a || r.status === 'withdrawn') return;
-    const q = r.financeQuestion ?? undefined, fin = r.financeApprovedAt ?? undefined;
-    if (r.status !== a.status || (r.note ?? undefined) !== a.note || (r.approverName ?? undefined) !== a.approverName || q !== a.financeQuestion || fin !== a.financeApprovedAt) {
-      update((s) => setClaimMeta(s, c.key, { approval: { ...a, status: r.status as typeof a.status, note: r.note ?? undefined, decidedAt: r.decidedAt ?? undefined, approverName: r.approverName ?? undefined, financeQuestion: q, financeApprovedAt: fin } }));
-    }
-    // Finance marked it paid: the claim moves to Paid back.
-    if (r.paidAt && !c.paidAt) update((s) => markPaid(s, c.key, true, new Date(r.paidAt!)));
-  }, [a, c.key, c.paidAt]);
+  const apply = useCallback((r: ServerStatus) => update((s) => applyStatus(s, c.key, r)), [c.key]);
   const check = () => {
     if (!a) return;
     setChecking(true);

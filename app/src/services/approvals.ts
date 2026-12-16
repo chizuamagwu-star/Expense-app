@@ -5,6 +5,8 @@ import { Profile } from '@/domain/types';
 import { Claim } from '@/domain/work';
 import { server, serverConfigured } from './config';
 import { approvalPhotos } from './approvalPhotos';
+import { applyStatus, claimsToCheck } from '@/domain/approvalLog';
+import { getState, update } from '@/state/store';
 import type { PushAddress } from './reminders';
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -31,6 +33,16 @@ export async function sendForApproval(c: Claim, profile: Profile, siteUrl: strin
 
 export const approvalStatus = (id: string, owner: string) =>
   call<{ status: ApprovalStatus | 'withdrawn'; note: string | null; approverName: string | null; decidedAt: string | null; paidAt?: string | null; financeApprovedAt?: string | null; financeQuestion?: string | null }>({ action: 'status', id, owner });
+
+/**
+ * Checks every claim still waiting for an answer (or approved, not yet paid) and keeps the answer on this phone.
+ * Runs when the app opens, so answers are saved before the server deletes them 30 days later.
+ */
+export async function syncApprovals(): Promise<void> {
+  for (const c of claimsToCheck(getState())) {
+    try { const r = await approvalStatus(c.id, c.ownerToken); update((s) => applyStatus(s, c.key, r)); } catch { /* offline or gone: keep what we know */ }
+  }
+}
 
 export const withdrawApproval = (id: string, owner: string) => call<{ ok: boolean }>({ action: 'withdraw', id, owner });
 
