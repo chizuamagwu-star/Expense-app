@@ -42,6 +42,12 @@ export function WorkSpace() {
           <ClaimRows list={claims} editing={editing} />
         </>
       ) : null}
+      {claims.length ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/backup')}>
+          <Text style={st.edit}>Back up my claims ›</Text>
+          <Muted>{state.lastBackupAt ? `Last backup ${new Date(state.lastBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Kept only on this phone. No backup yet.'}</Muted>
+        </Pressable>
+      ) : null}
       {state.approvalsHandled?.length ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/approvals-handled')}>
           <Text style={st.edit}>Approvals I’ve handled ({state.approvalsHandled.length}) ›</Text>

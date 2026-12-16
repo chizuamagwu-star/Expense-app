@@ -207,6 +207,8 @@ export type AppState = {
   claims: Record<string, ClaimMeta>;
   /** Claims this phone's owner approved or sent back as an approver (domain/approvalLog), newest first. */
   approvalsHandled?: import('./approvalLog').Handled[];
+  /** When a backup file was last saved (Back up my claims). */
+  lastBackupAt?: string;
   /** The name they last approved as, filled in next time. */
   approverName?: string;
   /** Pence a mile each payer pays for driving, if less than HMRC's rate (key: payer name, lower case). */
