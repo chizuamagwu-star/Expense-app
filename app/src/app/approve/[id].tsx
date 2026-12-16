@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApprovalLine, sectionLabel } from '@/domain/approval';
 import { format, money } from '@/domain/money';
 import { Button, Card, Muted, Screen, Title } from '@/components/ui';
@@ -67,12 +67,12 @@ export default function ApproveScreen() {
           </View>
         );
       })}
-      {big ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Close photo" onPress={() => setBig(null)}>
-          <Image source={{ uri: big }} style={{ width: '100%', aspectRatio: 0.6 }} resizeMode="contain" />
-          <Muted>Tap the photo to close it.</Muted>
+      <Modal visible={!!big} transparent animationType="fade" onRequestClose={() => setBig(null)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close photo" onPress={() => setBig(null)} style={st.overlay}>
+          {big ? <Image source={{ uri: big }} style={st.bigPhoto} resizeMode="contain" /> : null}
+          <Text style={st.close}>✕  Close</Text>
         </Pressable>
-      ) : null}
+      </Modal>
 
       {view.status === 'waiting' ? (
         <Card style={{ gap: 8 }}>
@@ -121,6 +121,9 @@ const st = StyleSheet.create({
   row: { paddingVertical: 12 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colours.line },
   name: { fontSize: 15, fontWeight: '600', color: colours.text },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center', padding: 16, gap: 14 },
+  bigPhoto: { width: '100%', height: '85%' },
+  close: { color: 'white', fontSize: 16, fontWeight: '700', paddingVertical: 8, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
   thumb: { width: 64, height: 86, borderRadius: 6, borderWidth: 1, borderColor: colours.line, backgroundColor: '#eee' },
   input: { borderWidth: 1, borderColor: colours.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15, color: colours.text, backgroundColor: 'white' },
 });
